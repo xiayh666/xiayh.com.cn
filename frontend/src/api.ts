@@ -73,8 +73,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export type Session = { authenticated: boolean; username: string | null; role?: "admin" | "reader" };
+export type CommentPage = {
+  title: string;
+  items: { id: number; author: string; role: "admin" | "reader"; body: string; createdAt: string }[];
+  next: number | null;
+};
+
+const threadPath = (slug: string) => "/api/comments/" + slug.split("/").map(encodeURIComponent).join("/");
 
 export const api = {
+  comments: (slug: string, before: number | null) => request<CommentPage>(threadPath(slug) + (before ? "?before=" + before : "")),
+  comment: (slug: string, body: string) => request(threadPath(slug), { method: "POST", body: JSON.stringify({ body }) }),
   session: () => request<Session>("/api/session"),
   notes: () => request<{ items: NoteSummary[] }>("/api/notes"),
   stats: () => request<SiteStats>("/api/stats"),

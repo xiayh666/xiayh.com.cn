@@ -1,3 +1,4 @@
+import { CommentsPanel } from "./CommentsPanel";
 import type { Dispatch, SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Command, FilePlus2, FileText, LogIn, MoreHorizontal, Search, Settings } from "lucide-react";
@@ -9,7 +10,7 @@ import type { EditorTabModel } from "./EditorTabs";
 import type { EditorGroupModel } from "./useEditorGroups";
 import styles from "./AppLayout.module.css";
 
-type SidebarView = "explorer" | "search" | "outline";
+type SidebarView = "explorer" | "search" | "outline" | "comments";
 type OpenEditorEntry = { group: EditorGroupModel; tab: EditorTabModel };
 
 export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenTabsExpanded, blogExpanded, setBlogExpanded, blogScrollReady, setBlogScrollReady, openEditorEntries, focusedGroupId, activateTab, navigate, notes, searchText, setSearchText, searchResults, currentSlug, outlineHeadings, activeHeadingId, scrollHeading, openNoteFromSidebar }: {
@@ -38,8 +39,8 @@ export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenT
   return (
     <aside className={styles.sidebar}>
       <div className={styles.paneHeader}>
-        <span>{sidebarView === "explorer" ? "Explorer" : sidebarView === "search" ? "Search" : "Outline"}</span>
-        {sidebarView === "explorer" && authenticated ? <button type="button" className={styles.paneHeaderAction} onClick={() => navigate("/new")} title="New article"><FilePlus2 /></button> : <MoreHorizontal />}
+        <span>{sidebarView === "explorer" ? "Explorer" : sidebarView === "search" ? "Search" : sidebarView === "comments" ? "Comments" : "Outline"}</span>
+        {sidebarView === "explorer" && authenticated ? <button type="button" className={styles.paneHeaderAction} onClick={() => navigate("/new")} title="New article"><FilePlus2 /></button> : sidebarView === "comments" ? null : <MoreHorizontal />}
       </div>
       {sidebarView === "explorer" ? (
       <>
@@ -117,6 +118,8 @@ export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenT
             {searchResults.data && searchResults.data.items.length === 0 ? <div className={styles.treeMessage}>No results</div> : null}
           </nav>
         </div>
+      ) : sidebarView === "comments" ? (
+        <CommentsPanel key={currentSlug} slug={currentSlug} />
       ) : (
         <OutlinePanel key={currentSlug} currentSlug={currentSlug} headings={outlineHeadings} activeHeadingId={activeHeadingId} onSelect={scrollHeading} />
       )}

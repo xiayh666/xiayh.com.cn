@@ -1,0 +1,19 @@
+.panel, .message {
+  padding: .85rem;
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+  color: hsl(var(--ink));
+}
+.panel { min-height: 0; display: flex; flex: 1; flex-direction: column; gap: .85rem; overflow: auto; }
+.panel > strong { flex: none; max-height: 4.5em; overflow: auto; }
+.panel > form { width: 100%; gap: .65rem; }
+.list { flex: 1 0 5rem; overflow: auto; }
+.list article { border-top: 1px solid hsl(var(--line)); padding: .85rem 0; }
+.list time, .list > p, .message { color: hsl(var(--muted)); }
+.list time { display: block; font-size: .68rem; margin-top: .25rem; }
+.list small { color: hsl(var(--accent)); }
+.list article p { white-space: pre-wrap; line-height: 1.6; margin: .45rem 0 0; }
+.composer { display: grid; min-width: 0; }
+.composer textarea { min-width: 0; min-height: 5rem; resize: vertical; border-radius: 5px; padding: .55rem; border: 1px solid hsl(var(--line)); color: inherit; background: hsl(var(--input-bg)); font: inherit; }
+.panel > button, .composer button, .list button { border: 0; border-radius: 5px; padding: .6rem; background: hsl(var(--accent) / .12); color: hsl(var(--accent)); cursor: pointer; font: inherit; }
+.panel [role="alert"] { color: hsl(var(--ctp-red)); }

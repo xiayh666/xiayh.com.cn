@@ -23,7 +23,7 @@ import { useIntroTransition } from "./useIntroTransition";
 import { VscodeScrollbars } from "./VscodeScrollbars";
 import styles from "./AppLayout.module.css";
 
-type SidebarView = "explorer" | "search" | "outline";
+type SidebarView = "explorer" | "search" | "outline" | "comments";
 
 export function AppLayout() {
   return (
@@ -208,6 +208,7 @@ function AppLayoutInner() {
       items: [
         { label: "Explorer", checked: sidebarView === "explorer", action: () => selectSidebarView("explorer") },
         { label: "Search", checked: sidebarView === "search", action: () => selectSidebarView("search") },
+        { label: "Comments", checked: sidebarView === "comments", action: () => selectSidebarView("comments") },
         { label: "Outline", checked: sidebarView === "outline", action: () => selectSidebarView("outline") },
         { label: "Command Palette…", separatorBefore: true, action: () => setPaletteOpen(true) },
       ],
