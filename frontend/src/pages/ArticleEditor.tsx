@@ -101,7 +101,7 @@ export function ArticleEditor({ note, onSaved, onCancel, initialPath = "" }: { n
   </form>;
 }
 
-export function NewArticlePage() {
+export function NewArticlePage({ initialPath }: { initialPath?: string }) {
   const location = useLocation();
-  return <ArticleEditor onSaved={() => undefined} initialPath={new URLSearchParams(location.search).get("path") ?? ""} />;
+  return <ArticleEditor onSaved={() => undefined} initialPath={initialPath ?? new URLSearchParams(location.search).get("path") ?? ""} />;
 }

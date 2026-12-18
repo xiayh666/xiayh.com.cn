@@ -1,5 +1,9 @@
+import { articleSlug } from "./workspaceRoute";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api";
 import { LoadingDocument } from "../pages/LoadingDocument";
-import { Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Suspense, useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { LazyAdminPage, LazyNewArticlePage, LazyNotePage, LazyWelcomePage } from "../pages/lazyRoutes";
 import { EditorTabs, type EditorTabModel } from "./EditorTabs";
 import { type EditorGroupModel, type EditorLayoutNode, useEditorGroups } from "./useEditorGroups";
@@ -30,6 +34,7 @@ function EditorLayout({ node, groups, focusedGroupId, actions, onBrowse, onHome 
   onBrowse: () => void;
   onHome: () => void;
 }) {
+  const navigate = useNavigate();
   if (node.kind === "split") {
     return (
       <div className={`${styles.layoutSplit} ${node.orientation === "horizontal" ? styles.layoutHorizontal : styles.layoutVertical}`}>
@@ -62,8 +67,13 @@ function EditorLayout({ node, groups, focusedGroupId, actions, onBrowse, onHome 
         onSplit={(tabId, direction) => actions.split(group.id, tabId, direction)}
         onMove={(tabId, direction) => actions.move(group.id, tabId, direction)}
       />
-      <main className={styles.editorGroupContent}>
-        {activeTab ? <EditorContentPlane tab={activeTab} reportStatus={focused} onBrowse={onBrowse} onHome={onHome} /> : <div className={styles.emptyEditor}>No open editors</div>}
+      <main className={styles.editorGroupContent} onPointerDown={() => {
+        if (!focused && activeTab) {
+          actions.activate(group.id, activeTab.id);
+          navigate(activeTab.href);
+        }
+      }}>
+        {activeTab ? <EditorContentPlane tabs={group.tabs} tab={activeTab} reportStatus={focused} onBrowse={onBrowse} onHome={onHome} /> : <div className={styles.emptyEditor}>No open editors</div>}
       </main>
     </section>
   );
@@ -136,6 +146,11 @@ function beginPointerResize(cursor: string, onMove: (event: PointerEvent) => voi
   window.addEventListener("pointercancel", stop);
 }
 
+function NewArticle({ path }: { path?: string }) {
+  const session = useQuery({ queryKey: ["session"], queryFn: api.session });
+  return session.data?.role === "admin" ? <LazyNewArticlePage initialPath={path} /> : <Link to="/login">Sign in as owner</Link>;
+}
+
 function EditorTabContent({ tab, reportStatus, onBrowse, onHome }: {
   tab: EditorTabModel;
   reportStatus: boolean;
@@ -144,17 +159,19 @@ function EditorTabContent({ tab, reportStatus, onBrowse, onHome }: {
 }) {
   let content;
   if (tab.kind === "welcome") content = <LazyWelcomePage workspace onBrowse={onBrowse} onHome={onHome} />;
-  else if (tab.kind === "login") content = <LazyAdminPage view="login" />;
+  else if (tab.kind === "login") content = <LazyAdminPage key={tab.href} view={tab.href === "/register" ? "register" : "login"} />;
   else if (tab.kind === "settings") content = <LazyAdminPage view="settings" />;
-  else if (tab.kind === "new-article") content = <LazyNewArticlePage />;
+  else if (tab.kind === "new-article") content = <NewArticle path={tab.detail} />;
+  else if (tab.kind === "missing") content = <div className={styles.emptyEditor}>404 · Page not found. <Link to="/">Home</Link></div>;
   else {
-    const slug = decodeURIComponent(tab.href.replace(/^\/notes\//, ""));
+    const slug = articleSlug(tab.href);
     content = <LazyNotePage slug={slug} reportStatus={reportStatus} />;
   }
   return <Suspense fallback={<LoadingDocument pendingPath={tab.detail ?? tab.label} />}>{content}</Suspense>;
 }
 
-function EditorContentPlane({ tab, reportStatus, onBrowse, onHome }: {
+function EditorContentPlane({ tabs, tab, reportStatus, onBrowse, onHome }: {
+  tabs: EditorTabModel[];
   tab: EditorTabModel;
   reportStatus: boolean;
   onBrowse: () => void;
@@ -162,14 +179,8 @@ function EditorContentPlane({ tab, reportStatus, onBrowse, onHome }: {
 }) {
   const [displayedTab, setDisplayedTab] = useState(tab);
   const [flip, setFlip] = useState<{ front: EditorTabModel; back: EditorTabModel }>();
-  const cachedTabsRef = useRef(new Map<string, EditorTabModel>([[tab.id, tab]]));
-
   useEffect(() => {
-    cachedTabsRef.current.set(tab.id, tab);
-  }, [tab]);
-
-  useEffect(() => {
-    if (tab.id === displayedTab.id) return;
+    if (tab.id === displayedTab.id) { setFlip(undefined); return; }
     const shouldFlip = displayedTab.kind === "welcome"
       && tab.kind === "article"
       && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -193,7 +204,7 @@ function EditorContentPlane({ tab, reportStatus, onBrowse, onHome }: {
     && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const visibleId = flip?.back.id ?? (waitingForWelcomeFlip ? displayedTab.id : tab.id);
   const cachedContent = <div className={styles.editorContentCache}>
-      {[...cachedTabsRef.current.values()].map((cachedTab) => (
+      {tabs.map((cachedTab) => (
         <div key={cachedTab.id} className={styles.editorCachedPlane} hidden={cachedTab.id !== visibleId} data-editor-visible={cachedTab.id === visibleId ? "true" : undefined}>
           <EditorTabContent tab={cachedTab} reportStatus={!flip && cachedTab.id === visibleId && reportStatus} onBrowse={onBrowse} onHome={onHome} />
         </div>

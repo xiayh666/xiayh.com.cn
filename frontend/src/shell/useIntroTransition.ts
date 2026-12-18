@@ -19,7 +19,7 @@ export function useIntroTransition({ pathname, navigate, focusedGroupId }: {
   navigate: NavigateFunction;
   focusedGroupId: string;
 }) {
-  const [introPhase, setIntroPhase] = useState<IntroPhase>("intro");
+  const [introPhase, setIntroPhase] = useState<IntroPhase>(pathname === "/" ? "intro" : "ready");
   const [fastIntroExit, setFastIntroExit] = useState(false);
   const [introArticleSlug, setIntroArticleSlug] = useState("");
   const [introTarget, setIntroTarget] = useState<IntroTarget>();
@@ -27,9 +27,8 @@ export function useIntroTransition({ pathname, navigate, focusedGroupId }: {
   const pendingIntroRoute = useRef<string>();
 
   useEffect(() => {
-    if (introPhase !== "intro" || pathname === "/") return;
-    navigate("/", { replace: true });
-  }, [introPhase, navigate, pathname]);
+    if (pathname !== "/" && (introPhase === "intro" || introPhase === "returning")) setIntroPhase("ready");
+  }, [introPhase, pathname]);
 
   useEffect(() => {
     if (introPhase !== "positioning") return;
@@ -80,7 +79,7 @@ export function useIntroTransition({ pathname, navigate, focusedGroupId }: {
     pendingIntroRoute.current = undefined;
     setIntroArticleSlug("");
     setFastIntroExit(false);
-    navigate("/", { replace: true });
+    if (pathname !== "/") navigate("/");
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       setIntroTarget(undefined);
       setIntroPhase("intro");

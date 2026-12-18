@@ -100,7 +100,16 @@ export function useEditorGroups(initialTab: EditorTabModel, navigate: NavigateFu
     focusedGroupId: "group-1",
   });
 
-  const syncRoute = (tab: EditorTabModel) => {
+  const syncRoute = (tab: EditorTabModel, reset = false, reader = false) => {
+    if (reset) {
+      pendingGroup.current = undefined;
+      setWorkspace({
+        groups: { "group-1": { id: "group-1", tabs: [tab], activeId: tab.id } },
+        layout: { kind: "group", groupId: "group-1" },
+        focusedGroupId: "group-1",
+      });
+      return;
+    }
     const pending = pendingGroup.current;
     pendingGroup.current = undefined;
     const existing = Object.values(workspace.groups).find((group) => group.tabs.some((item) => item.id === tab.id));
@@ -112,15 +121,21 @@ export function useEditorGroups(initialTab: EditorTabModel, navigate: NavigateFu
     setWorkspace((current) => {
       const target = current.groups[targetId];
       if (!target) return current;
-      const alreadyOpen = target.tabs.some((item) => item.id === tab.id);
+      const alreadyOpen = target.tabs.find((item) => item.id === tab.id);
       const active = target.tabs.find((item) => item.id === target.activeId);
       const replaceWelcome = !existing && !alreadyOpen && tab.kind === "article" && active?.kind === "welcome";
       const tabs = alreadyOpen
-        ? target.tabs
+        ? alreadyOpen.href === tab.href && alreadyOpen.label === tab.label && alreadyOpen.detail === tab.detail
+          ? target.tabs
+          : target.tabs.map((item) => item.id === tab.id ? { ...item, ...tab } : item)
         : replaceWelcome
           ? target.tabs.map((item) => item.id === active.id ? tab : item)
           : [...target.tabs, tab];
-      return { ...current, focusedGroupId: targetId, groups: { ...current.groups, [targetId]: { ...target, tabs, activeId: tab.id } } };
+      const visibleTabs = reader && tabs.some((item) => item.kind === "login")
+        ? tabs.filter((item) => item.kind !== "login")
+        : tabs;
+      if (visibleTabs === target.tabs && target.activeId === tab.id && current.focusedGroupId === targetId) return current;
+      return { ...current, focusedGroupId: targetId, groups: { ...current.groups, [targetId]: { ...target, tabs: visibleTabs, activeId: tab.id } } };
     });
   };
 
@@ -185,7 +200,7 @@ export function useEditorGroups(initialTab: EditorTabModel, navigate: NavigateFu
     const remaining = group.tabs.filter((tab, tabIndex) => tabIndex <= index || tab.pinned);
     const active = remaining.some((tab) => tab.id === group.activeId) ? group.activeId : tabId;
     setWorkspace((current) => ({ ...current, groups: { ...current.groups, [groupId]: { ...group, tabs: remaining, activeId: active } } }));
-    if (active !== group.activeId) navigate(group.tabs[index].href);
+    if (workspace.focusedGroupId === groupId && active !== group.activeId) navigate(group.tabs[index].href);
   };
 
   const closeAll = (groupId: string) => {
@@ -242,6 +257,7 @@ export function useEditorGroups(initialTab: EditorTabModel, navigate: NavigateFu
     const newId = `group-${nextGroupId.current++}`;
     const splitId = `split-${nextSplitId.current++}`;
     pendingGroup.current = newId;
+    if (groupId !== workspace.focusedGroupId || tabId !== source.activeId) navigate(tab.href);
     setWorkspace((current) => ({
       groups: { ...current.groups, [newId]: { id: newId, tabs: [tab], activeId: tab.id } },
       layout: splitLeaf(current.layout, groupId, newId, splitId, direction),

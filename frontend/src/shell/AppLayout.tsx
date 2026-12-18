@@ -11,7 +11,7 @@ import { LazyNotePage, LazyWelcomePage, preloadArticle } from "../pages/lazyRout
 import { ActivityBar } from "./ActivityBar";
 import { CommandPalette } from "./CommandPalette";
 import { EditorArea } from "./EditorArea";
-import { type EditorTabModel } from "./EditorTabs";
+import { articleSlug, welcomeTab, workspaceRoute } from "./workspaceRoute";
 import { EditorStatusContext, type EditorStatus } from "./EditorStatusContext";
 import { OutlineProvider, useOutline } from "./OutlineContext";
 import { Sidebar } from "./Sidebar";
@@ -23,7 +23,6 @@ import { useIntroTransition } from "./useIntroTransition";
 import { VscodeScrollbars } from "./VscodeScrollbars";
 import styles from "./AppLayout.module.css";
 
-const welcomeTab: EditorTabModel = { id: "welcome", kind: "welcome", label: "Welcome", href: "/", kept: true };
 type SidebarView = "explorer" | "search" | "outline";
 
 export function AppLayout() {
@@ -79,12 +78,13 @@ function AppLayoutInner() {
   const navigate = useNavigate();
   const editorGroups = useEditorGroups(welcomeTab, navigate);
   const syncRouteRef = useRef(editorGroups.syncRoute);
+  const previousRole = useRef(session.data?.role);
   const { introPhase, fastIntroExit, introArticleSlug, introTarget, homeReturnExpanded, enterWorkspace, closeWorkspace, openHomepageNote: transitionHomepageNote } = useIntroTransition({
     pathname: location.pathname,
     navigate,
     focusedGroupId: editorGroups.workspace.focusedGroupId,
   });
-  const currentSlug = location.pathname.startsWith("/notes/") ? decodeURIComponent(location.pathname.slice(7)) : "";
+  const currentSlug = articleSlug(location.pathname);
   const activeNote = notes.data?.items.find((note) => note.slug === currentSlug);
   const openEditorEntries = Object.values(editorGroups.workspace.groups).flatMap((group) => group.tabs.map((tab) => ({ group, tab })));
   const focusedEditorGroup = editorGroups.workspace.groups[editorGroups.workspace.focusedGroupId];
@@ -118,8 +118,12 @@ function AppLayoutInner() {
     setSideBarVisible(true);
   };
 
+  useLayoutEffect(() => {
+    if (location.pathname !== "/" && isMobileViewport()) setSideBarVisible(false);
+  }, [location.pathname, setSideBarVisible]);
+
   const openNoteFromSidebar = (href: string) => {
-    if (href.startsWith("/notes/")) preloadArticle(queryClient, decodeURIComponent(href.slice(7)));
+    if (href.startsWith("/notes/")) preloadArticle(queryClient, articleSlug(href));
     navigate(href);
     if (isMobileViewport()) setSideBarVisible(false);
   };
@@ -132,6 +136,7 @@ function AppLayoutInner() {
       } else if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setSidebarView("search");
+        setSideBarVisible(true);
       } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "w" && activeEditorTab) {
         event.preventDefault();
         editorGroups.close(editorGroups.workspace.focusedGroupId, activeEditorTab.id);
@@ -139,7 +144,7 @@ function AppLayoutInner() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeEditorTab, editorGroups]);
+  }, [activeEditorTab, editorGroups, setSideBarVisible]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
@@ -153,34 +158,33 @@ function AppLayoutInner() {
   }, [blogExpanded]);
 
   useLayoutEffect(() => {
-    let tab: EditorTabModel | undefined;
-    if (location.pathname === "/") {
-      tab = welcomeTab;
-    } else if (location.pathname === "/login") {
-      tab = { id: "login", kind: "login", label: "Login", href: "/login", kept: true };
-    } else if (location.pathname === "/settings") {
-      tab = { id: "settings", kind: "settings", label: "Settings", href: "/settings", kept: true };
-    } else if (location.pathname === "/new") {
-      tab = { id: "new-article", kind: "new-article", label: "Untitled.md", href: "/new", kept: true };
-    } else if (activeNote) {
-      tab = {
-        id: `article:${activeNote.slug}`,
-        kind: "article",
-        label: activeNote.path.split("/").at(-1) ?? activeNote.title,
-        href: `/notes/${activeNote.slug}`,
-        detail: activeNote.path,
-        kept: true,
-      };
+    if (session.isPending && /^\/(login|register|admin|new)\/?$/.test(location.pathname)) return;
+    const route = workspaceRoute(location.pathname, location.search, session.data, activeNote);
+    if ("redirect" in route) {
+      void navigate(route.redirect + location.hash, { replace: true });
+      return;
     }
-    if (!tab) return;
-    syncRouteRef.current(tab);
-  }, [activeNote, location.pathname]);
+    const leftAdmin = previousRole.current === "admin" && session.data?.role !== "admin";
+    previousRole.current = session.data?.role;
+    if (leftAdmin) {
+      queryClient.removeQueries({ queryKey: ["note-source"] });
+      queryClient.removeQueries({ queryKey: ["comments"] });
+      void queryClient.resetQueries({ predicate: ({ queryKey }) =>
+        queryKey[0] === "notes" || queryKey[0] === "note" || queryKey[0] === "search",
+      });
+    }
+    syncRouteRef.current(route.tab, leftAdmin, session.data?.role === "reader");
+  }, [activeNote, location.pathname, location.search, location.hash, navigate, session.data, session.isPending, queryClient]);
 
   useEffect(() => {
     if (location.pathname === "/") setEditorStatus({ label: "Welcome" });
     else if (location.pathname === "/login") setEditorStatus({ label: "Login" });
     else if (location.pathname === "/settings") setEditorStatus({ label: "Settings" });
+    else if (location.pathname === "/register") setEditorStatus({ label: "Register" });
+    else if (location.pathname === "/admin") setEditorStatus({ label: "Articles" });
+    else if (location.pathname === "/new") setEditorStatus({ label: "New article" });
     else if (currentSlug) setEditorStatus({ label: "Loading article…", language: "Markdown" });
+    else setEditorStatus({ label: "404" });
   }, [currentSlug, location.pathname]);
 
   const latestNote = notes.data?.items.reduce<NoteSummary | undefined>((latest, note) => {
@@ -202,9 +206,9 @@ function AppLayoutInner() {
     {
       label: "View",
       items: [
-        { label: "Explorer", checked: sidebarView === "explorer", action: () => setSidebarView("explorer") },
-        { label: "Search", checked: sidebarView === "search", action: () => setSidebarView("search") },
-        { label: "Outline", checked: sidebarView === "outline", action: () => setSidebarView("outline") },
+        { label: "Explorer", checked: sidebarView === "explorer", action: () => selectSidebarView("explorer") },
+        { label: "Search", checked: sidebarView === "search", action: () => selectSidebarView("search") },
+        { label: "Outline", checked: sidebarView === "outline", action: () => selectSidebarView("outline") },
         { label: "Command Palette…", separatorBefore: true, action: () => setPaletteOpen(true) },
       ],
     },
@@ -263,6 +267,7 @@ function AppLayoutInner() {
           </Suspense>
         </div>
       ) : null}
+      {introPhase === "ready" && <BootReady />}
       <TitleBar
         menus={menuDefinitions}
         layoutMenuOpen={layoutMenuOpen}
@@ -302,7 +307,7 @@ function AppLayoutInner() {
           searchText={searchText}
           setSearchText={setSearchText}
           searchResults={searchResults}
-          currentSlug={activeEditorTab?.kind === "article" ? decodeURIComponent(activeEditorTab.href.slice(7)) : ""}
+          currentSlug={activeEditorTab?.kind === "article" ? articleSlug(activeEditorTab.href) : ""}
           outlineHeadings={outline.headings}
           activeHeadingId={outline.activeHeadingId}
           openNoteFromSidebar={openNoteFromSidebar}

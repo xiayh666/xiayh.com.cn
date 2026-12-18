@@ -6,7 +6,7 @@ import styles from "./AppLayout.module.css";
 
 export type EditorTabModel = {
   id: string;
-  kind: "welcome" | "login" | "settings" | "article" | "new-article";
+  kind: "welcome" | "login" | "settings" | "article" | "new-article" | "missing";
   label: string;
   href: string;
   detail?: string;
