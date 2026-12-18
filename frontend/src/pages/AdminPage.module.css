@@ -1,17 +1,29 @@
 .loadingState, .loginPage { display: grid; width: 100%; height: 100%; min-height: 0; place-items: center; background: hsl(var(--editor)); color: hsl(var(--muted)); }
-.loginPanel { width: min(28rem, calc(100% - 2rem)); border-top: 3px solid hsl(var(--accent)); background: hsl(var(--panel)); box-shadow: 12px 12px 0 hsl(var(--line) / 0.48); }
-.loginPanel > header, .profileView > header, .editorView > header, .manageView > header { display: flex; height: 2.35rem; align-items: center; justify-content: space-between; border-bottom: 1px solid hsl(var(--line)); padding: 0 0.8rem; font-family: "AudioLink Mono", monospace; font-size: 0.68rem; letter-spacing: 0.07em; }
-.loginPanel > header span { display: flex; align-items: center; gap: 0.45rem; font-weight: 800; }
-.loginPanel > header svg { width: 0.9rem; }
-.loginPanel > header small, .profileView > header small, .editorView > header small, .manageView > header small { color: hsl(var(--muted)); font-size: 0.58rem; }
-.loginIdentity { display: flex; align-items: center; gap: 0.8rem; padding: 1.15rem 1rem; }
-.loginIdentity > svg { width: 2.3rem; height: 2.3rem; border: 1px solid hsl(var(--line)); padding: 0.45rem; color: hsl(var(--accent)); }
-.loginIdentity div { display: flex; flex-direction: column; gap: 0.2rem; }
-.loginIdentity strong { font-size: 1rem; }
-.loginIdentity span { color: hsl(var(--muted)); font-size: 0.72rem; }
-.field { display: flex; flex-direction: column; gap: 0.3rem; margin: 0 1rem 0.8rem; color: hsl(var(--muted)); font-family: "AudioLink Mono", monospace; font-size: 0.62rem; letter-spacing: 0.06em; }
-.field input, .editorToolbar input, .editorToolbar select, .manageToolbar input, .noteRow select { height: 2rem; border: 1px solid hsl(var(--line)); border-radius: 2px; outline: 0; padding: 0 0.55rem; background: hsl(var(--input-bg)); color: hsl(var(--ink)); }
-.field input:focus, .editorToolbar input:focus, .editorToolbar select:focus, .manageToolbar input:focus, .noteRow select:focus { border-color: hsl(var(--accent)); }
+.loginPage { overflow: auto; padding: 1rem; color: hsl(var(--ink)); }
+.loginPanel {
+  width: min(21rem, 92%);
+  display: grid;
+  gap: 1rem;
+  font-size: .85rem;
+  min-width: 0;
+}
+.loginPanel strong { font-size: 1.25rem; }
+.loginPanel label { display: grid; gap: .35rem; font-size: .76rem; min-width: 0; }
+.loginPanel input, .loginPanel button {
+  height: 2.4rem;
+  min-width: 0;
+  border: 1px solid hsl(var(--line));
+  border-radius: 5px;
+  padding: 0 .6rem;
+  background: hsl(var(--input-bg));
+  color: inherit;
+}
+.loginPanel button { cursor: pointer; background: hsl(var(--accent)); color: hsl(var(--editor)); }
+.loginPanel button[type="button"], .loginPanel a { height: auto; background: transparent; color: hsl(var(--accent)); border: none; text-align: center; }
+.editorView > header { display: flex; height: 2.35rem; align-items: center; justify-content: space-between; border-bottom: 1px solid hsl(var(--line)); padding: 0 .8rem; font-size: .68rem; }
+.editorView > header small { color: hsl(var(--muted)); font-size: .58rem; }
+.editorToolbar input, .editorToolbar select, .noteRow select { height: 2rem; border: 1px solid hsl(var(--line)); border-radius: 2px; outline: 0; padding: 0 0.55rem; background: hsl(var(--input-bg)); color: hsl(var(--ink)); }
+.editorToolbar input:focus, .editorToolbar select:focus, .noteRow select:focus { border-color: hsl(var(--accent)); }
 .primaryButton, .profileActions button, .manageToolbar button, .headerAction { display: inline-flex; height: 2rem; align-items: center; justify-content: center; gap: 0.4rem; border: 1px solid hsl(var(--line)); border-radius: 2px; padding: 0 0.75rem; background: hsl(var(--panel)); color: hsl(var(--ink)); cursor: pointer; }
 .primaryButton { margin: 0.25rem 1rem 1rem; border-color: hsl(var(--accent)); background: hsl(var(--accent)); color: white; }
 .primaryButton svg, .profileActions svg, .manageToolbar svg, .headerAction svg { width: 0.9rem; height: 0.9rem; }
@@ -22,19 +34,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .spinning { animation: spin 850ms linear infinite; }
 
 .adminPage { display: flex; width: 100%; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; background: hsl(var(--editor)); color: hsl(var(--ink)); }
-.adminHeader { display: grid; min-height: 3.25rem; flex: 0 0 auto; grid-template-columns: minmax(12rem, 1fr) auto minmax(8rem, 1fr); align-items: center; border-bottom: 1px solid hsl(var(--line)); background: hsl(var(--panel)); }
-.adminHeader > div { display: flex; align-items: center; gap: 0.65rem; padding-left: 0.75rem; }
-.ownerMark { display: grid; width: 2rem; height: 2rem; place-items: center; background: hsl(var(--ink)); color: hsl(var(--surface)); }
-.ownerMark svg { width: 1rem; }
-.adminHeader > div > span:last-child { display: flex; flex-direction: column; }
-.adminHeader small { color: hsl(var(--muted)); font-family: "AudioLink Mono", monospace; font-size: 0.55rem; letter-spacing: 0.08em; }
-.adminHeader strong { font-size: 0.82rem; }
-.managementTitle { color: hsl(var(--muted)); font: 0.62rem "AudioLink Mono", monospace; letter-spacing: 0.08em; }
-.adminHeader nav { display: flex; align-self: stretch; }
-.adminHeader nav button { min-width: 5.5rem; border: 0; border-bottom: 2px solid transparent; background: transparent; color: hsl(var(--muted)); font-size: 0.72rem; text-transform: uppercase; cursor: pointer; }
-.adminHeader nav button:hover, .adminHeader .activeNav { border-bottom-color: hsl(var(--accent)); color: hsl(var(--ink)); }
-.headerAction { justify-self: end; margin-right: 0.75rem; }
-
+.adminPage { container-type: inline-size; }
 .profileView, .editorView, .manageView { width: min(76rem, 100%); min-height: 0; margin: 0 auto; }
 .profileView { padding: 1rem; }
 .metricGrid { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid hsl(var(--line)); }
@@ -92,45 +92,108 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .markdownVisual :global(.milkdown-top-bar) { position: sticky; z-index: 5; top: 0; border-bottom: 1px solid hsl(var(--line)); background: hsl(var(--panel)); }
 .editorError { margin: 0; border-top: 1px solid hsl(var(--ctp-red) / 0.35); padding: 0.55rem 0.75rem; background: hsl(var(--ctp-red) / 0.07); color: hsl(var(--ctp-red)); font-size: 0.68rem; }
 
-.manageView { display: flex; flex: 1; flex-direction: column; padding: 1rem; overflow: hidden; }
-.manageToolbar { display: flex; flex: 0 0 auto; gap: 0.45rem; padding: 0.65rem 0; }
-.manageToolbar label { display: flex; min-width: 14rem; flex: 1; align-items: center; gap: 0.4rem; }
-.manageToolbar label svg { width: 0.9rem; color: hsl(var(--muted)); }
-.manageToolbar input { width: 100%; }
-.noteList { min-height: 0; overflow: auto; border-top: 1px solid hsl(var(--line)); }
-.noteRow { display: grid; min-width: 58rem; grid-template-columns: minmax(12rem, 1fr) 4rem minmax(9rem, 0.8fr) 7rem 7rem 5rem; align-items: center; gap: 0.6rem; border-bottom: 1px solid hsl(var(--line)); padding: 0.55rem 0.65rem; }
-.tagInput { height: 2rem; min-width: 0; border: 1px solid hsl(var(--line)); padding: 0 0.5rem; background: hsl(var(--input-bg)); color: hsl(var(--ink)); font: 0.65rem "AudioLink Mono", monospace; }
-.noteRow:hover { background: hsl(var(--ink) / 0.04); }
-.noteIdentity { display: flex; min-width: 0; flex-direction: column; }
+
+.manageView {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(.75rem, 3cqi, 2rem);
+  font-size: .8rem;
+}
+.adminHeader, .adminHeader h1, .manageToolbar, .manageToolbar label, .viewCount, .rowPublished, .rowActions {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.adminHeader h1 { margin: 0 auto 0 0; font-size: 1.4rem; letter-spacing: -.04em; }
+.adminHeader small, .adminHeader > span, .viewCount, .noteIdentity span, .columns { color: hsl(var(--muted)); }
+.adminHeader small { font-size: .85rem; font-weight: 400; letter-spacing: normal; }
+.adminHeader > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.headerAction { border: none; background: transparent; padding: 0; }
+.manageToolbar { margin: 1.25rem 0 1rem; }
+.manageToolbar label, .manageToolbar button, .noteRow select, .tagInput {
+  min-width: 0;
+  border: 1px solid hsl(var(--line));
+  border-radius: 5px;
+  background: hsl(var(--input-bg));
+  color: inherit;
+  font: inherit;
+  padding: 0 .65rem;
+  height: 2.25rem;
+}
+.manageToolbar label { flex: 1; color: hsl(var(--muted)); }
+.manageToolbar svg { flex: none; }
+.manageToolbar input { min-width: 0; flex: 1; border: none; outline: none; background: transparent; color: hsl(var(--ink)); font: inherit; }
+.manageToolbar button { padding: 0 1rem; background: hsl(var(--panel)); }
+.manageToolbar label:focus-within, .manageToolbar button:hover, .noteRow select:focus, .tagInput:focus { border-color: hsl(var(--accent)); }
+.noteList { min-height: 0; overflow: auto; }
+.columns, .noteRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) 4rem minmax(0, 1fr) 6.8rem 7rem 4.5rem;
+  align-items: center;
+  gap: .8rem;
+  border-bottom: 1px solid hsl(var(--line));
+  padding: .9rem .75rem;
+}
+.columns { position: sticky; top: 0; z-index: 1; background: hsl(var(--panel)); font-size: .72rem; padding-block: .55rem; }
+.columns span:last-child { text-align: center; }
+.noteRow:hover, .noteRow:focus-within { background: hsl(var(--ink) / .025); }
+.noteIdentity { display: grid; gap: .28rem; min-width: 0; }
 .noteIdentity strong, .noteIdentity span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.noteIdentity strong { font-size: 0.78rem; }
-.noteIdentity span { color: hsl(var(--muted)); font-size: 0.66rem; }
-.viewCount, .rowPublished { display: flex; align-items: center; gap: 0.3rem; color: hsl(var(--muted)); font-size: 0.68rem; }
-.viewCount svg { width: 0.8rem; }
-.rowActions { display: flex; justify-content: flex-end; gap: 0.25rem; }
-.rowActions button { display: grid; width: 1.8rem; height: 1.8rem; place-items: center; border: 1px solid transparent; background: transparent; color: hsl(var(--muted)); cursor: pointer; }
-.rowActions button:hover { border-color: hsl(var(--line)); color: hsl(var(--ink)); }
-.rowActions svg { width: 0.88rem; }
-.rowActions .dangerButton:hover { color: hsl(var(--ctp-red)); }
+.noteIdentity strong { font-size: .88rem; }
+.noteIdentity span { font-size: .72rem; }
+.viewCount, .rowPublished { gap: .38rem; font-size: .75rem; }
+.viewCount svg { width: .9rem; }
+.noteRow select, .tagInput { height: 2rem; padding-inline: .45rem; font-size: .76rem; }
+.noteRow select, .rowPublished, .rowPublished input { cursor: pointer; }
+.rowPublished input {
+  appearance: none;
+  margin: 0;
+  padding: 3px;
+  border: none;
+  border-radius: 1rem;
+  background: hsl(var(--muted));
+}
+.rowPublished input::before { content: ""; display: block; width: .72rem; height: .72rem; margin-right: .72rem; border-radius: 50%; background: hsl(var(--editor)); }
+.rowPublished input:checked { background: hsl(var(--accent)); }
+.rowPublished input:checked::before { transform: translateX(100%); }
+.rowActions { gap: .25rem; justify-content: flex-end; }
+.rowActions button { display: grid; width: 2.1rem; height: 2.1rem; place-items: center; border: none; border-radius: 5px; background: transparent; color: hsl(var(--muted)); cursor: pointer; }
+.rowActions svg { width: 1rem; }
+.noteRow[data-changed="true"] { box-shadow: inset 2px 0 hsl(var(--accent)); }
+.noteRow[data-changed="true"] button:first-child, .rowActions button:hover { background: hsl(var(--accent) / .13); color: hsl(var(--accent)); }
+.headerAction:hover { color: hsl(var(--accent)); }
+.rowActions .dangerButton:hover { background: hsl(var(--ctp-red) / .1); color: hsl(var(--ctp-red)); }
+
+@container (max-width: 55rem) {
+  .columns { display: none; }
+  .noteList { border-top: 1px solid hsl(var(--line)); }
+  .noteRow { grid-template-columns: minmax(0, 1fr) 7rem 7rem auto; }
+  .noteIdentity { grid-column: 1 / 4; }
+  .viewCount { justify-self: end; }
+}
+@container (max-width: 35rem) {
+  .noteRow { grid-template-columns: minmax(0, 1fr) 7rem; padding-inline: .45rem; gap: .65rem; }
+  .noteIdentity { grid-column: 1; }
+  .rowActions button, .rowPublished, .tagInput, .noteRow select { height: 2.5rem; }
+  .rowActions button { width: 2.5rem; }
+  .adminHeader > span { display: none; }
+}
 .emptyMessage { padding: 2rem; color: hsl(var(--muted)); text-align: center; }
 
-.settingsPage { display: flex; width: 100%; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; background: hsl(var(--editor)); color: hsl(var(--ink)); }
-.settingsHeader { display: flex; height: 3rem; flex: 0 0 auto; align-items: center; justify-content: space-between; border-bottom: 1px solid hsl(var(--line)); padding: 0 0.9rem; background: hsl(var(--panel)); font-family: "AudioLink Mono", monospace; letter-spacing: 0.07em; }
-.settingsHeader span { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; font-weight: 800; }
-.settingsHeader svg { width: 0.95rem; }
-.settingsHeader small { color: hsl(var(--muted)); font-size: 0.58rem; }
-.settingsGrid { display: grid; width: min(72rem, 100%); min-height: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin: 0 auto; padding: 1rem; }
-.settingsCard { min-width: 0; border-top: 2px solid hsl(var(--ink)); background: hsl(var(--surface)); box-shadow: 0 0 0 1px hsl(var(--line)); }
-.settingsCard header { display: flex; height: 2.35rem; align-items: center; gap: 0.5rem; border-bottom: 1px solid hsl(var(--line)); padding: 0 0.75rem; font-family: "AudioLink Mono", monospace; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.07em; }
-.settingsCard header svg { width: 0.9rem; color: hsl(var(--accent)); }
-.settingsCard p { margin: 0; padding: 0.85rem 0.75rem 1rem; color: hsl(var(--muted)); font-size: 0.78rem; line-height: 1.65; }
+.settingsPage { width: min(100%, 42rem); height: 100%; overflow: auto; margin: auto; padding: 2rem 1.25rem; font-size: .85rem; }
+.settingsPage h1 { font-size: 1.15rem; margin: 0; }
+.settingsPage h2 { margin: 2rem 0 .35rem; color: hsl(var(--muted)); font-size: .8rem; }
+.setting { min-height: 3.25rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; border-bottom: 1px solid hsl(var(--line)); }
+.setting strong { overflow-wrap: anywhere; }
+.setting small { margin-left: .7rem; color: hsl(var(--muted)); }
+.setting a { color: hsl(var(--accent)); }
+.setting input { width: 1rem; height: 1rem; accent-color: hsl(var(--accent)); }
+label.setting, .setting input { cursor: pointer; }
+.setting button { flex: none; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 760px) {
-  .adminHeader { grid-template-columns: 1fr auto; }
-  .adminHeader nav { grid-column: 1 / -1; grid-row: 2; order: 3; height: 2.5rem; }
-  .adminHeader nav button { flex: 1; min-width: 0; }
-  .headerAction { grid-column: 2; grid-row: 1; }
   .metricGrid { grid-template-columns: 1fr 1fr; }
   .metricGrid div:nth-child(2) { border-right: 0; }
   .metricGrid div:nth-child(-n + 2) { border-bottom: 1px solid hsl(var(--line)); }
@@ -270,7 +333,5 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
     padding-bottom: calc(2.25rem + env(safe-area-inset-bottom, 0px));
   }
   .profileActions { flex-direction: column; }
-  .settingsGrid { grid-template-columns: 1fr; }
-  .settingsHeader { align-items: flex-start; height: auto; flex-direction: column; gap: 0.25rem; padding: 0.75rem 0.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .spinning { animation: none; } }

@@ -1,98 +1,103 @@
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, LogIn, LogOut, RefreshCw, Save, Search, Settings, ShieldCheck, SlidersHorizontal, Trash2, UserRound } from "lucide-react";
-import { useState } from "react";
+import { Eye, LogOut, RefreshCw, Save, Search, Trash2 } from "lucide-react";
+import { LayoutSettings } from "../shell/LayoutSettings";
+import { AuthForm } from "./AuthForm";
+import { useContext, useState } from "react";
 import { api, type NoteSummary } from "../api";
 import styles from "./AdminPage.module.css";
 
-export function AdminPage({ view = "settings" }: { view?: "login" | "settings" }) {
+export function AdminPage({ view = "settings" }: { view?: "login" | "settings" | "register" }) {
   const queryClient = useQueryClient();
   const session = useQuery({ queryKey: ["session"], queryFn: api.session });
-  const notes = useQuery({ queryKey: ["notes"], queryFn: api.notes, enabled: session.data?.authenticated === true });
-  const profile = useQuery({ queryKey: ["admin-profile"], queryFn: api.adminProfile, enabled: session.data?.authenticated === true });
-  const [login, setLogin] = useState({ username: "admin", password: "" });
+  const notes = useQuery({ queryKey: ["notes"], queryFn: api.notes, enabled: session.data?.role === "admin" && view === "login" });
   const [filter, setFilter] = useState("");
 
   const refreshAdminData = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["notes"] }),
-      queryClient.invalidateQueries({ queryKey: ["admin-profile"] }),
       queryClient.invalidateQueries({ queryKey: ["stats"] }),
     ]);
   };
 
-  const loginMutation = useMutation({
-    mutationFn: () => api.login(login.username.trim(), login.password),
-    onSuccess: async () => { setLogin((value) => ({ ...value, password: "" })); await queryClient.invalidateQueries({ queryKey: ["session"] }); },
-  });
-  const logoutMutation = useMutation({
-    mutationFn: api.logout,
-    onSuccess: async () => { queryClient.removeQueries({ queryKey: ["admin-profile"] }); await queryClient.invalidateQueries({ queryKey: ["session"] }); },
-  });
   const syncMutation = useMutation({ mutationFn: api.sync, onSuccess: refreshAdminData });
   const deleteMutation = useMutation({
     mutationFn: api.deleteNote,
     onSuccess: refreshAdminData,
   });
 
-  if (view === "settings") return <SettingsView authenticated={session.data?.authenticated === true} loading={session.isLoading} username={session.data?.username ?? null} />;
-
   if (session.isLoading) return <section className={styles.loadingState}>Checking session…</section>;
-  if (!session.data?.authenticated) {
-    return (
-      <section className={styles.loginPage}>
-        <form className={styles.loginPanel} onSubmit={(event) => { event.preventDefault(); loginMutation.mutate(); }}>
-          <header><span><LogIn /> OWNER SESSION</span><small>XIAYH.COM.CN / SECURE ACCESS</small></header>
-          <div className={styles.loginIdentity}><UserRound /><div><strong>Welcome back.</strong><span>Authenticate to publish and manage the archive.</span></div></div>
-          <label className={styles.field}><span>USERNAME</span><input autoComplete="username" value={login.username} onChange={(event) => setLogin((value) => ({ ...value, username: event.target.value }))} /></label>
-          <label className={styles.field}><span>PASSWORD</span><input type="password" autoComplete="current-password" value={login.password} onChange={(event) => setLogin((value) => ({ ...value, password: event.target.value }))} /></label>
-          {loginMutation.error ? <p className={styles.errorMessage} role="alert">{loginMutation.error.message}</p> : null}
-          <button className={styles.primaryButton} disabled={loginMutation.isPending || !login.username.trim() || !login.password}>{loginMutation.isPending ? <RefreshCw className={styles.spinning} /> : <LogIn />} {loginMutation.isPending ? "Authenticating…" : "Login"}</button>
-        </form>
-      </section>
-    );
+  if (view === "settings" || session.data?.role === "reader") return <SettingsView />;
+  if (session.data?.role !== "admin") {
+    return <section className={styles.loginPage}><AuthForm registerPage={view === "register"} /></section>;
   }
 
   const filteredNotes = (notes.data?.items ?? []).filter((note) => `${note.title} ${note.path}`.toLowerCase().includes(filter.trim().toLowerCase()));
   return (
     <section className={styles.adminPage}>
-      <header className={styles.adminHeader}>
-        <div><span className={styles.ownerMark}><UserRound /></span><span><small>OWNER WORKSPACE</small><strong>{profile.data?.username ?? session.data.username}</strong></span></div>
-        <span className={styles.managementTitle}>ARTICLE DISPLAY MANAGEMENT</span>
-        <button className={styles.headerAction} onClick={() => logoutMutation.mutate()}><LogOut /> Logout</button>
-      </header>
-
-        <section className={styles.manageView}>
-          <header><span>CONTENT MANAGEMENT</span><small>{filteredNotes.length} DOCUMENTS</small></header>
-          <div className={styles.manageToolbar}><label><Search /><input aria-label="Filter articles" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Filter by title or path" /></label><button onClick={() => syncMutation.mutate()}><RefreshCw /> Sync</button></div>
-          <div className={styles.noteList}>{filteredNotes.map((note) => <AdminNoteRow key={note.id} note={note} onDelete={() => { if (window.confirm(`Delete ${note.path}? This removes the source file.`)) deleteMutation.mutate(note.id); }} />)}</div>
+      <div className={styles.manageView}>
+        <header className={styles.adminHeader}>
+          <h1>Articles <small>{filteredNotes.length}</small></h1>
+          <span>{session.data.username}</span>
+        </header>
+        <div className={styles.manageToolbar}>
+          <label>
+            <Search />
+            <input type="search" aria-label="Filter articles" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Filter by title or path" />
+          </label>
+          <button disabled={syncMutation.isPending} onClick={() => syncMutation.mutate()}>
+            <RefreshCw className={syncMutation.isPending ? styles.spinning : undefined} /> Sync
+          </button>
+        </div>
+        <div className={styles.noteList}>
+          <div className={styles.columns}>
+            <span>Article</span><span>Views</span><span>Tags</span><span>Visibility</span><span>Status</span><span>Actions</span>
+          </div>
+          {filteredNotes.map((note) => (
+            <AdminNoteRow key={note.id} note={note} onDelete={() => {
+              if (window.confirm(`Delete ${note.path}? This removes the source file.`)) deleteMutation.mutate(note.id);
+            }} />
+          ))}
           {notes.isLoading ? <p className={styles.emptyMessage}>Loading documents…</p> : null}
           {!notes.isLoading && filteredNotes.length === 0 ? <p className={styles.emptyMessage}>No matching documents.</p> : null}
-        </section>
+        </div>
+      </div>
     </section>
   );
 }
 
-function SettingsView({ authenticated, loading, username }: { authenticated: boolean; loading: boolean; username: string | null }) {
+function SettingsView() {
+  const layout = useContext(LayoutSettings);
+  const client = useQueryClient();
+  const { data: session } = useQuery({ queryKey: ["session"], queryFn: api.session });
+  const logout = useMutation({
+    mutationFn: api.logout,
+    onSuccess: () => {
+      client.setQueryData(["session"], { authenticated: false, username: null });
+      client.removeQueries({ queryKey: ["comments"], type: "inactive" });
+    },
+  });
   return (
     <section className={styles.settingsPage}>
-      <header className={styles.settingsHeader}>
-        <span><Settings /> SETTINGS</span>
-        <small>READER WORKSPACE / LOCAL PREFERENCES</small>
-      </header>
-      <div className={styles.settingsGrid}>
-        <article className={styles.settingsCard}>
-          <header><SlidersHorizontal /><span>Layout</span></header>
-          <p>右上角 Customize Layout 控制 Activity Bar、Side Bar 和 Status Bar。这里保留为运行时布局偏好，不和登录入口混在一起。</p>
-        </article>
-        <article className={styles.settingsCard}>
-          <header><ShieldCheck /><span>Owner Session</span></header>
-          <p>{loading ? "Checking session…" : authenticated ? `Authenticated as ${username ?? "owner"}. 文章管理请从 Login / Owner 入口进入。` : "Not authenticated. 登录只通过 Login 入口进行。"}</p>
-        </article>
-        <article className={styles.settingsCard}>
-          <header><UserRound /><span>Display</span></header>
-          <p>界面使用固定浅色 Catppuccin Latte 视觉系统；不再提供夜间模式切换。</p>
-        </article>
+      <h1>SETTINGS</h1>
+      <h2>Account</h2>
+      <div className={styles.setting}>
+        <div>
+          <strong>{session?.username ?? "Guest"}</strong>
+          {session?.authenticated && <small>{session.role === "admin" ? "Owner" : "Reader"}</small>}
+        </div>
+        {session?.authenticated
+          ? <button className={styles.headerAction} disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut /> Logout</button>
+          : <Link to="/login">Sign in or register</Link>}
       </div>
+      {logout.error && <p role="alert">{logout.error.message}</p>}
+      <h2>Layout</h2>
+      {layout.map(({ label, visible, change }) => (
+        <label key={label} className={styles.setting}>
+          {label}
+          <input type="checkbox" checked={visible} onChange={(event) => change(event.target.checked)} />
+        </label>
+      ))}
     </section>
   );
 }
@@ -103,12 +108,13 @@ function AdminNoteRow({ note, onDelete }: { note: NoteSummary; onDelete: () => v
   const [published, setPublished] = useState(note.published);
   const [tags, setTags] = useState((note.tags ?? []).join(", "));
   const mutation = useMutation({ mutationFn: () => Promise.all([api.updateVisibility(note.id, visibility, published), api.setTags(note.id, tags.split(",").map((tag) => tag.trim()).filter(Boolean))]), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notes"] }) });
-  return <article className={styles.noteRow}>
-    <div className={styles.noteIdentity}><strong>{note.title || note.path}</strong><span>{note.path}</span></div>
+  const changed = visibility !== note.visibility || published !== note.published || tags !== (note.tags ?? []).join(", ");
+  return <article className={styles.noteRow} data-changed={changed}>
+    <div className={styles.noteIdentity}><strong title={note.title || note.path}>{note.title || note.path}</strong>{note.title && note.title !== note.path && <span title={note.path}>{note.path}</span>}</div>
     <span className={styles.viewCount}><Eye />{note.viewCount}</span>
-    <input aria-label={`Tags for ${note.title}`} className={styles.tagInput} value={tags} onChange={(event) => setTags(event.target.value)} placeholder="tag, tag" />
+    <input aria-label={`Tags for ${note.title}`} className={styles.tagInput} value={tags} onChange={(event) => setTags(event.target.value)} placeholder="Add tags" />
     <select aria-label={`Visibility for ${note.title}`} value={visibility} onChange={(event) => setVisibility(event.target.value as NoteSummary["visibility"])}><option value="private">private</option><option value="unlisted">unlisted</option><option value="public">public</option></select>
-    <label className={styles.rowPublished}><input aria-label={`Published ${note.title}`} type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} /><span>Published</span></label>
-    <div className={styles.rowActions}><button aria-label={`Save ${note.title}`} onClick={() => mutation.mutate()}><Save /></button><button aria-label={`Delete ${note.title}`} className={styles.dangerButton} onClick={onDelete}><Trash2 /></button></div>
+    <label className={styles.rowPublished}><input aria-label={`Published ${note.title}`} type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} /><span>{published ? "Published" : "Draft"}</span></label>
+    <div className={styles.rowActions}><button title="Save" disabled={mutation.isPending} aria-label={`Save ${note.title}`} onClick={() => mutation.mutate()}>{mutation.isPending ? <RefreshCw className={styles.spinning} /> : <Save />}</button><button title="Delete" aria-label={`Delete ${note.title}`} className={styles.dangerButton} onClick={onDelete}><Trash2 /></button></div>
   </article>;
 }

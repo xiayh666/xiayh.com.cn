@@ -24,14 +24,14 @@ describe("AdminPage", () => {
   // 验证匿名访问不会泄露管理内容，并提供可提交的登录表单。
   it("shows owner login for an anonymous session", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ authenticated: false, username: null })));
-    renderWithProviders(<AdminPage view="login" />);
+    renderWithProviders(<MemoryRouter><AdminPage view="login" /></MemoryRouter>);
     expect(await screen.findByText("Welcome back.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Login" })).toBeDisabled();
   });
 
   it("keeps settings separate from owner login", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ authenticated: false, username: null })));
-    renderWithProviders(<AdminPage view="settings" />);
+    renderWithProviders(<MemoryRouter><AdminPage view="settings" /></MemoryRouter>);
     expect(await screen.findByText("SETTINGS")).toBeInTheDocument();
     expect(screen.queryByText("Welcome back.")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Login" })).not.toBeInTheDocument();
@@ -40,13 +40,13 @@ describe("AdminPage", () => {
   // 验证已认证管理员可更新现有文章的可见性和发布状态。
   it("saves visibility metadata for a managed note", async () => {
     const fetchMock = vi.fn().mockImplementation(async (input: string) => {
-      if (input === "/api/session") return response({ authenticated: true, username: "admin" });
+      if (input === "/api/session") return response({ authenticated: true, username: "admin", role: "admin" });
       if (input === "/api/notes") return response({ items: [note] });
       if (input === "/api/admin/profile") return response({ username: "admin", total: 1, published: 0, drafts: 1, views: 0 });
       return response({ ok: true });
     });
     vi.stubGlobal("fetch", fetchMock);
-    renderWithProviders(<AdminPage view="login" />);
+    renderWithProviders(<MemoryRouter><AdminPage view="login" /></MemoryRouter>);
     await screen.findByText("Network");
     await userEvent.selectOptions(screen.getByLabelText("Visibility for Network"), "public");
     await userEvent.click(screen.getByLabelText("Published Network"));
@@ -57,7 +57,7 @@ describe("AdminPage", () => {
   // 验证 Explorer 新建页会把路径、Markdown 和发布元数据提交到创建接口。
   it("creates a repository-backed markdown article", async () => {
     const fetchMock = vi.fn().mockImplementation(async (input: string) => {
-      if (input === "/api/session") return response({ authenticated: true, username: "admin" });
+      if (input === "/api/session") return response({ authenticated: true, username: "admin", role: "admin" });
       if (input === "/api/notes") return response({ items: [] });
       if (input === "/api/admin/profile") return response({ username: "admin", total: 0, published: 0, drafts: 0, views: 0 });
       if (input === "/api/admin/notes") return response({ ok: true, id: 9 });

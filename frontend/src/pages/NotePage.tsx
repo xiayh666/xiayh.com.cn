@@ -184,13 +184,13 @@ export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: s
 
   if (noteQuery.isError) return <div className={styles.message}>Note not found.</div>;
 
-  if (editing && note) return (
+  const canEdit = session.data?.role === "admin";
+  if (editing && canEdit && note) return (
     <Suspense fallback={<LoadingDocument pendingPath={note.path} />}>
       <ArticleEditor note={note} onCancel={() => setEditing(false)} onSaved={() => undefined} />
     </Suspense>
   );
 
-  const canEdit = session.data?.authenticated;
   const prepareEditor = () => {
     void import("./ArticleEditor").catch(() => undefined);
     void loadMarkdownEditor().catch(() => undefined);

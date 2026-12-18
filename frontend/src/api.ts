@@ -72,8 +72,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export type Session = { authenticated: boolean; username: string | null; role?: "admin" | "reader" };
+
 export const api = {
-  session: () => request<{ authenticated: boolean; username: string | null }>("/api/session"),
+  session: () => request<Session>("/api/session"),
   notes: () => request<{ items: NoteSummary[] }>("/api/notes"),
   stats: () => request<SiteStats>("/api/stats"),
   recordVisit: () => request<{ visits: number }>("/api/visits", { method: "POST", body: "{}" }),
@@ -87,12 +89,12 @@ export const api = {
   ),
   tags: () => request<{ items: Tag[] }>("/api/tags"),
   search: (q: string) => request<{ items: NoteSummary[] }>(`/api/search?q=${encodeURIComponent(q)}`),
-  login: (username: string, password: string) =>
-    request<{ ok: boolean; csrfToken: string }>("/api/admin/login", {
+  login: (username: string, password: string, register = false) =>
+    request<{ ok: boolean; csrfToken: string }>(register ? "/api/register" : "/api/login", {
       method: "POST",
       body: JSON.stringify({ username, password }),
     }),
-  logout: () => request<{ ok: boolean }>("/api/admin/logout", { method: "POST", body: "{}" }),
+  logout: () => request<{ ok: boolean }>("/api/logout", { method: "POST", body: "{}" }),
   adminProfile: () => request<AdminProfile>("/api/admin/profile"),
   noteSource: (id: number) => request<NoteSource>(`/api/admin/notes/${id}/source`),
   uploadImage,

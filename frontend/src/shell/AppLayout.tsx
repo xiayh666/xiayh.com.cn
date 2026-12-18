@@ -1,3 +1,4 @@
+import { LayoutSettings, useLayoutPreference } from "./LayoutSettings";
 import { LoadingDocument } from "../pages/LoadingDocument";
 import { BootReady } from "../bootLoader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,9 +29,9 @@ export function AppLayout() {
   const queryClient = useQueryClient();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [layoutMenuOpen, setLayoutMenuOpen] = useState(false);
-  const [activityBarVisible, setActivityBarVisible] = useState(true);
-  const [sideBarVisible, setSideBarVisible] = useState(true);
-  const [statusBarVisible, setStatusBarVisible] = useState(true);
+  const [activityBarVisible, setActivityBarVisible] = useLayoutPreference("activityBar");
+  const [sideBarVisible, setSideBarVisiblePreference, setSideBarVisible] = useLayoutPreference("sideBar");
+  const [statusBarVisible, setStatusBarVisible] = useLayoutPreference("statusBar");
   const [sidebarView, setSidebarView] = useState<SidebarView>("explorer");
   const [searchText, setSearchText] = useState("");
   const [openTabsExpanded, setOpenTabsExpanded] = useState(true);
@@ -50,7 +51,7 @@ export function AppLayout() {
   const syncStarted = useRef(false);
   const notify = notifications.notify;
   useEffect(() => {
-    if (!session.data?.authenticated) {
+    if (session.data?.role !== "admin") {
       if (session.data) syncStarted.current = false;
       return;
     }
@@ -226,6 +227,11 @@ export function AppLayout() {
 
   return (
     <SystemNotificationProvider controller={notifications}>
+    <LayoutSettings.Provider value={[
+      { label: "Activity Bar", visible: activityBarVisible, change: setActivityBarVisible },
+      { label: "Side Bar", visible: sideBarVisible, change: setSideBarVisiblePreference },
+      { label: "Status Bar", visible: statusBarVisible, change: setStatusBarVisible },
+    ]}>
     <EditorStatusContext.Provider value={setEditorStatus}>
     <div
       className={`${styles.shell}${introPhase === "intro" || introPhase === "positioning" ? ` ${styles.shellIntro}` : introPhase === "assembling" ? ` ${styles.shellAssembling}` : introPhase === "returning" ? ` ${styles.shellReturning}` : ""}${fastIntroExit ? ` ${styles.shellFastIntroExit}` : ""}${activityBarVisible ? "" : ` ${styles.shellActivitybarHidden}`}${sideBarVisible ? "" : ` ${styles.shellSidebarHidden}`}${statusBarVisible ? "" : ` ${styles.shellStatusbarHidden}`}`}
@@ -269,7 +275,7 @@ export function AppLayout() {
         activityBarVisible={activityBarVisible}
         setActivityBarVisible={setActivityBarVisible}
         sideBarVisible={sideBarVisible}
-        setSideBarVisible={setSideBarVisible}
+        setSideBarVisible={setSideBarVisiblePreference}
         statusBarVisible={statusBarVisible}
         setStatusBarVisible={setStatusBarVisible}
         openPalette={() => setPaletteOpen(true)}
@@ -286,7 +292,7 @@ export function AppLayout() {
 
         <Sidebar
           sidebarView={sidebarView}
-          authenticated={session.data?.authenticated === true}
+          authenticated={session.data?.role === "admin"}
           openTabsExpanded={openTabsExpanded}
           setOpenTabsExpanded={setOpenTabsExpanded}
           blogExpanded={blogExpanded}
@@ -373,6 +379,7 @@ export function AppLayout() {
       <VscodeScrollbars />
     </div>
     </EditorStatusContext.Provider>
+    </LayoutSettings.Provider>
     </SystemNotificationProvider>
   );
 }
