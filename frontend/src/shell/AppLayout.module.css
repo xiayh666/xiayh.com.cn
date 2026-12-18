@@ -146,8 +146,20 @@
 .searchResult strong, .searchResult small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .searchResult strong { color: hsl(var(--ink)); font-size: 0.75rem; font-weight: 500; }
 .searchResult small { margin-top: 0.15rem; font-size: 0.6875rem; }
-.outlineRow { display: flex; width: 100%; min-width: 0; align-items: center; gap: 0.4rem; border: 0; padding-top: 0.35rem; padding-right: 0.75rem; padding-bottom: 0.35rem; background: transparent; color: hsl(var(--muted)); cursor: pointer; text-align: left; }
-.outlineRow:hover { background: hsl(var(--list-hover)); color: hsl(var(--ink)); }
+.outlineControls { display: flex; align-items: center; gap: 0.15rem; padding-right: 0.4rem; }
+.outlineControls .outlineSearch { min-width: 0; flex: 1; margin-right: 0.15rem; }
+.outlineControls button, .outlineToggle { display: inline-flex; width: 1.6rem; height: 1.6rem; flex: 0 0 auto; align-items: center; justify-content: center; border: 0; background: transparent; color: hsl(var(--muted)); cursor: pointer; }
+.outlineControls button:hover:not(:disabled), .outlineToggle:hover { color: hsl(var(--ink)); background: hsl(var(--list-hover)); }
+.outlineControls button:focus-visible, .outlineToggle:focus-visible, .outlineRow:focus-visible { outline: 1px solid hsl(var(--accent)); outline-offset: -1px; }
+.outlineControls button:disabled { opacity: 0.4; cursor: default; }
+.outlineControls button svg, .outlineToggle svg { width: 0.85rem; height: 0.85rem; }
+.outlineEntry { display: flex; min-width: 0; align-items: center; }
+.outlineEntry:hover { background: hsl(var(--list-hover)); }
+.outlineTogglePlaceholder { width: 1.6rem; flex: 0 0 auto; }
+.outlineRow { display: flex; width: 100%; min-width: 0; align-items: center; gap: 0.4rem; border: 0; padding: 0.35rem 0.75rem 0.35rem 0; background: transparent; color: hsl(var(--muted)); cursor: pointer; text-align: left; }
+.outlineRow:hover { color: hsl(var(--ink)); }
+.outlineRowActive { background: hsl(var(--list-selection)); color: hsl(var(--ink)); }
+.outlineRowActive svg { color: hsl(var(--accent)); }
 .outlineRow svg { width: 0.8rem; height: 0.8rem; flex: 0 0 auto; }
 .outlineRow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .center { display: flex; min-width: 240px; min-height: 0; grid-column: 3; grid-row: 1; flex-direction: column; overflow: hidden; background: hsl(var(--editor)); }

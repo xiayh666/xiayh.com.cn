@@ -2,7 +2,7 @@ import { LayoutSettings, useLayoutPreference } from "./LayoutSettings";
 import { LoadingDocument } from "../pages/LoadingDocument";
 import { BootReady } from "../bootLoader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, Clock3, ShieldCheck, UserRound } from "lucide-react";
 import { api, type NoteSummary } from "../api";
@@ -13,6 +13,7 @@ import { CommandPalette } from "./CommandPalette";
 import { EditorArea } from "./EditorArea";
 import { type EditorTabModel } from "./EditorTabs";
 import { EditorStatusContext, type EditorStatus } from "./EditorStatusContext";
+import { OutlineProvider, useOutline } from "./OutlineContext";
 import { Sidebar } from "./Sidebar";
 import { SystemNotificationHost, SystemNotificationProvider, useSystemNotificationController } from "./SystemNotifications";
 import { TitleBar } from "./TitleBar";
@@ -26,6 +27,14 @@ const welcomeTab: EditorTabModel = { id: "welcome", kind: "welcome", label: "Wel
 type SidebarView = "explorer" | "search" | "outline";
 
 export function AppLayout() {
+  return (
+    <OutlineProvider>
+      <AppLayoutInner />
+    </OutlineProvider>
+  );
+}
+
+function AppLayoutInner() {
   const queryClient = useQueryClient();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [layoutMenuOpen, setLayoutMenuOpen] = useState(false);
@@ -65,6 +74,7 @@ export function AppLayout() {
       notify({ title: "Sync failed", message: error instanceof Error ? error.message : "Could not synchronize the file tree." });
     });
   }, [session.data, queryClient, notify]);
+  const outline = useOutline();
   const location = useLocation();
   const navigate = useNavigate();
   const editorGroups = useEditorGroups(welcomeTab, navigate);
@@ -75,21 +85,6 @@ export function AppLayout() {
     focusedGroupId: editorGroups.workspace.focusedGroupId,
   });
   const currentSlug = location.pathname.startsWith("/notes/") ? decodeURIComponent(location.pathname.slice(7)) : "";
-  const outlineNote = useQuery({
-    queryKey: ["note", currentSlug],
-    queryFn: ({ signal }) => api.note(currentSlug, signal),
-    enabled: sidebarView === "outline" && currentSlug.length > 0,
-  });
-  const outlineHeadings = useMemo(() => {
-    if (!outlineNote.data) return [];
-    const container = document.createElement("div");
-    container.innerHTML = outlineNote.data.html;
-    return [...container.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")].map((element, index) => {
-      const text = element.textContent?.trim() || `Section ${index + 1}`;
-      const suffix = text.toLowerCase().replace(/[^\p{Letter}\p{Number}]+/gu, "-").replace(/^-|-$/g, "") || "heading";
-      return { id: `section-${index}-${suffix}`, text, level: Number(element.tagName.slice(1)) };
-    });
-  }, [outlineNote.data]);
   const activeNote = notes.data?.items.find((note) => note.slug === currentSlug);
   const openEditorEntries = Object.values(editorGroups.workspace.groups).flatMap((group) => group.tabs.map((tab) => ({ group, tab })));
   const focusedEditorGroup = editorGroups.workspace.groups[editorGroups.workspace.focusedGroupId];
@@ -307,13 +302,18 @@ export function AppLayout() {
           searchText={searchText}
           setSearchText={setSearchText}
           searchResults={searchResults}
-          currentSlug={currentSlug}
-          outlineNote={outlineNote}
-          outlineHeadings={outlineHeadings}
+          currentSlug={activeEditorTab?.kind === "article" ? decodeURIComponent(activeEditorTab.href.slice(7)) : ""}
+          outlineHeadings={outline.headings}
+          activeHeadingId={outline.activeHeadingId}
           openNoteFromSidebar={openNoteFromSidebar}
           scrollHeading={(headingId) => {
             const group = document.querySelector<HTMLElement>(`[data-editor-group="${CSS.escape(editorGroups.workspace.focusedGroupId)}"]`);
-            if (group) scrollArticleHeading(group, headingId);
+            const active = group?.querySelector<HTMLElement>('[data-editor-visible="true"]');
+            if (active) {
+              scrollArticleHeading(active, headingId);
+              if (currentSlug) void navigate({ hash: encodeURIComponent(headingId) });
+              outline.setActiveHeadingId(headingId);
+            }
           }}
         />
 

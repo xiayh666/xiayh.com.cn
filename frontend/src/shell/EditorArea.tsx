@@ -194,7 +194,7 @@ function EditorContentPlane({ tab, reportStatus, onBrowse, onHome }: {
   const visibleId = flip?.back.id ?? (waitingForWelcomeFlip ? displayedTab.id : tab.id);
   const cachedContent = <div className={styles.editorContentCache}>
       {[...cachedTabsRef.current.values()].map((cachedTab) => (
-        <div key={cachedTab.id} className={styles.editorCachedPlane} hidden={cachedTab.id !== visibleId}>
+        <div key={cachedTab.id} className={styles.editorCachedPlane} hidden={cachedTab.id !== visibleId} data-editor-visible={cachedTab.id === visibleId ? "true" : undefined}>
           <EditorTabContent tab={cachedTab} reportStatus={!flip && cachedTab.id === visibleId && reportStatus} onBrowse={onBrowse} onHome={onHome} />
         </div>
       ))}

@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Edit3 } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { LoadingDocument } from "./LoadingDocument";
 import { loadMarkdownEditor } from "./loadMarkdownEditor";
 import { loadMarkdownReader } from "./loadMarkdownReader";
 import { api } from "../api";
 import { useSetEditorStatus } from "../shell/EditorStatusContext";
+import { useOutlinePublisher } from "../shell/OutlineContext";
 import { ArticleBreadcrumbs, type ArticleHeading } from "./ArticleBreadcrumbs";
 import { scrollArticleHeading } from "./articleNavigation";
 import styles from "./NotePage.module.css";
@@ -41,11 +42,13 @@ function writeArticleScrollPosition(slug: string, position: number) {
 export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: string; reportStatus?: boolean } = {}) {
   const params = useParams();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const slug = slugOverride ?? params["*"] ?? "";
   const noteQuery = useQuery({ queryKey: ["note", slug], queryFn: ({ signal }) => api.note(slug, signal), enabled: slug.length > 0 });
   const notesQuery = useQuery({ queryKey: ["notes"], queryFn: api.notes });
   const [headings, setHeadings] = useState<ArticleHeading[]>([]);
   const [activeHeadingId, setActiveHeadingId] = useState("");
+  const { setHeadings: publishHeadings, setActiveHeadingId: publishActiveHeading, clear: clearOutline } = useOutlinePublisher();
   const [viewCount, setViewCount] = useState<number>();
   const [renderVersion, setRenderVersion] = useState(0);
   const articleRef = useRef<HTMLDivElement>(null);
@@ -59,6 +62,11 @@ export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: s
   const note = noteQuery.data;
 
   useEffect(() => { void loadMarkdownReader().catch(() => undefined); }, []);
+  useEffect(() => {
+    if (!reportStatus) return;
+    if (editing) clearOutline();
+    return () => clearOutline();
+  }, [reportStatus, editing, clearOutline]);
   const summary = notesQuery.data?.items.find((item) => item.slug === slug);
   const pendingPath = summary?.path ?? `${slug}.md`;
 
@@ -89,7 +97,7 @@ export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: s
   }, [note]);
 
   useEffect(() => {
-    if (!note || !articleRef.current || !scrollerRef.current) return;
+    if (editing || !note || !articleRef.current || !scrollerRef.current) return;
     const elements = [...articleRef.current.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")];
     const nextHeadings = elements.map((element, index) => {
       const text = element.textContent?.trim() || `Section ${index + 1}`;
@@ -99,6 +107,7 @@ export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: s
       return { id, text, level: Number(element.tagName.slice(1)) };
     });
     setHeadings(nextHeadings);
+    if (reportStatus) publishHeadings(nextHeadings);
 
     const scroller = scrollerRef.current;
     const content = articleRef.current.textContent ?? "";
@@ -108,13 +117,14 @@ export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: s
     let frame = 0;
     const updateActiveHeading = () => {
       frame = 0;
-      const threshold = scroller.scrollTop + 72;
+      const threshold = scroller.getBoundingClientRect().top + 72;
       let current = nextHeadings[0]?.id ?? "";
       for (const [index, element] of elements.entries()) {
-        if (element.offsetTop > threshold) break;
+        if (element.getBoundingClientRect().top > threshold) break;
         current = nextHeadings[index]?.id ?? current;
       }
       setActiveHeadingId((value) => value === current ? value : current);
+      if (reportStatus) publishActiveHeading(current);
       const maxScroll = scroller.scrollHeight - scroller.clientHeight;
       const progress = maxScroll > 0 ? Math.round((scroller.scrollTop / maxScroll) * 100) : 100;
       const currentHeading = nextHeadings.find((heading) => heading.id === current)?.text ?? note.title;
@@ -139,9 +149,19 @@ export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: s
       scroller.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [note, renderVersion, reportStatus, setEditorStatus, viewCount]);
+  }, [note, renderVersion, reportStatus, setEditorStatus, viewCount, editing, publishHeadings, publishActiveHeading]);
+
+  useEffect(() => {
+    if (!reportStatus || !hash || !articleRef.current || !renderVersion) return;
+    let anchor: string;
+    try { anchor = decodeURIComponent(hash.slice(1)); }
+    catch { return; }
+    const heading = headings.find(({ id }) => id === anchor || id.replace(/^section-\d+-/, "") === anchor);
+    if (heading) scrollArticleHeading(articleRef.current, heading.id);
+  }, [hash, reportStatus, renderVersion, headings]);
 
   const selectHeading = (id: string) => {
+    void navigate({ hash: encodeURIComponent(id) });
     if (articleRef.current) scrollArticleHeading(articleRef.current, id);
     setActiveHeadingId(id);
   };
@@ -149,7 +169,7 @@ export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: s
   const handleReaderReady = (readySlug: string) => {
     setRenderVersion((value) => value + 1);
     const target = readArticleScrollPosition(readySlug);
-    if (target <= 0) {
+    if (target <= 0 || (reportStatus && hash)) {
       suppressScrollSaveRef.current = false;
       return;
     }
@@ -174,7 +194,7 @@ export function NotePage({ slug: slugOverride, reportStatus = true }: { slug?: s
     if (!href) return;
     event.preventDefault();
     if (href.startsWith("#")) {
-      if (articleRef.current) scrollArticleHeading(articleRef.current, href.slice(1));
+      void navigate({ hash: href });
       return;
     }
     const url = new URL(href, window.location.href);

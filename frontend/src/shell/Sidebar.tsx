@@ -1,17 +1,18 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Command, FilePlus2, FileText, Hash, LogIn, MoreHorizontal, Search, Settings } from "lucide-react";
-import type { Note, NoteSummary } from "../api";
+import { ChevronDown, ChevronRight, Command, FilePlus2, FileText, LogIn, MoreHorizontal, Search, Settings } from "lucide-react";
+import type { NoteSummary } from "../api";
+import type { OutlineHeading } from "./OutlineContext";
 import { ExplorerTree } from "./ExplorerTree";
+import { OutlinePanel } from "./OutlinePanel";
 import type { EditorTabModel } from "./EditorTabs";
 import type { EditorGroupModel } from "./useEditorGroups";
 import styles from "./AppLayout.module.css";
 
 type SidebarView = "explorer" | "search" | "outline";
-type OutlineHeading = { id: string; text: string; level: number };
 type OpenEditorEntry = { group: EditorGroupModel; tab: EditorTabModel };
 
-export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenTabsExpanded, blogExpanded, setBlogExpanded, blogScrollReady, setBlogScrollReady, openEditorEntries, focusedGroupId, activateTab, navigate, notes, searchText, setSearchText, searchResults, currentSlug, outlineNote, outlineHeadings, scrollHeading, openNoteFromSidebar }: {
+export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenTabsExpanded, blogExpanded, setBlogExpanded, blogScrollReady, setBlogScrollReady, openEditorEntries, focusedGroupId, activateTab, navigate, notes, searchText, setSearchText, searchResults, currentSlug, outlineHeadings, activeHeadingId, scrollHeading, openNoteFromSidebar }: {
   sidebarView: SidebarView;
   authenticated: boolean;
   openTabsExpanded: boolean;
@@ -29,8 +30,8 @@ export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenT
   setSearchText: Dispatch<SetStateAction<string>>;
   searchResults: UseQueryResult<{ items: NoteSummary[] }>;
   currentSlug: string;
-  outlineNote: UseQueryResult<Note>;
   outlineHeadings: OutlineHeading[];
+  activeHeadingId: string;
   scrollHeading: (headingId: string) => void;
   openNoteFromSidebar: (href: string) => void;
 }) {
@@ -117,23 +118,7 @@ export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenT
           </nav>
         </div>
       ) : (
-        <nav className={styles.outlinePanel} aria-label="Document outline">
-          {!currentSlug ? <div className={styles.treeMessage}>Open an article to view its outline</div> : null}
-          {outlineNote.isLoading ? <div className={styles.treeMessage}>Loading outline…</div> : null}
-          {outlineHeadings.map((heading) => (
-            <button
-              key={heading.id}
-              type="button"
-              className={styles.outlineRow}
-              style={{ paddingLeft: `${0.75 + (heading.level - 1) * 0.75}rem` }}
-              onClick={() => scrollHeading(heading.id)}
-            >
-              <Hash />
-              <span>{heading.text}</span>
-            </button>
-          ))}
-          {currentSlug && !outlineNote.isLoading && outlineHeadings.length === 0 ? <div className={styles.treeMessage}>No headings</div> : null}
-        </nav>
+        <OutlinePanel key={currentSlug} currentSlug={currentSlug} headings={outlineHeadings} activeHeadingId={activeHeadingId} onSelect={scrollHeading} />
       )}
     </aside>
   );

@@ -122,7 +122,7 @@ describe("AppLayout editor tabs", () => {
     fireEvent.click(await within(explorer).findByRole("button", { name: "one.md" }));
     await screen.findByRole("heading", { name: "Article One" });
     fireEvent.click(within(activityBar).getByTitle("Outline"));
-    const outline = await screen.findByRole("navigation", { name: "Document outline" });
+    let outline = await screen.findByRole("navigation", { name: "Document outline" });
     expect(within(outline).getByRole("button", { name: "Article One" })).toBeInTheDocument();
     fireEvent.click(within(activityBar).getByTitle("Explorer"));
     explorer = await screen.findByRole("navigation", { name: "Article explorer" });
@@ -132,6 +132,21 @@ describe("AppLayout editor tabs", () => {
     fireEvent.click(within(explorer).getByRole("button", { name: "two.md" }));
     await screen.findByRole("heading", { name: "Article Two" });
     expect(screen.getAllByRole("button", { name: /^Close (one|two)\.md$/ })).toHaveLength(2);
+
+    // 切换文章和非文章标签时，大纲只显示当前阅读器的标题。
+    fireEvent.click(within(activityBar).getByTitle("Outline"));
+    outline = await screen.findByRole("navigation", { name: "Document outline" });
+    await waitFor(() => expect(within(outline).getByRole("button", { name: "Article Two" })).toBeInTheDocument());
+    await waitFor(() => expect(within(outline).getByRole("button", { name: "Article Two" })).toHaveAttribute("aria-current", "location"));
+    expect(within(outline).queryByRole("button", { name: "Article One" })).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByLabelText("Editor tabs")).getByRole("button", { name: "one.md" }));
+    await waitFor(() => expect(within(screen.getByRole("navigation", { name: "Document outline" })).getByRole("button", { name: "Article One" })).toBeInTheDocument());
+    fireEvent.click(within(screen.getByLabelText("Editor tabs")).getByRole("button", { name: "Settings" }));
+    await waitFor(() => expect(within(screen.getByRole("navigation", { name: "Document outline" })).getByText("Open an article to view its outline")).toBeInTheDocument());
+    outline = screen.getByRole("navigation", { name: "Document outline" });
+    expect(within(outline).queryByRole("button", { name: "Article One" })).not.toBeInTheDocument();
+    fireEvent.click(within(activityBar).getByTitle("Explorer"));
+    explorer = await screen.findByRole("navigation", { name: "Article explorer" });
 
     fireEvent.click(within(explorer).getByRole("button", { name: "one.md" }));
     await screen.findByRole("heading", { name: "Article One" });
