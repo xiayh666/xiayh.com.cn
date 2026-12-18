@@ -2,9 +2,9 @@ import type { DatabaseSync } from "node:sqlite";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AppConfig } from "./config.js";
 
-export type AdminJwt = {
+export type SessionJwt = {
   sub: string;
-  role: "admin";
+  role: "admin" | "reader";
 };
 
 declare module "fastify" {
@@ -17,7 +17,7 @@ declare module "fastify" {
 
 declare module "@fastify/jwt" {
   interface FastifyJWT {
-    payload: AdminJwt;
-    user: AdminJwt;
+    payload: SessionJwt;
+    user: SessionJwt;
   }
 }

@@ -13,6 +13,7 @@ import { loadConfig } from "./config.js";
 import { openDatabase } from "./database.js";
 import { adminRoutes } from "./routes/admin.js";
 import { publicRoutes } from "./routes/public.js";
+import { communityRoutes } from "./routes/community.js";
 import "./types.js";
 
 export type BuildAppOptions = {
@@ -68,7 +69,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   app.addHook("onRequest", async (request, reply) => {
-    if (request.method === "GET" || !request.url.startsWith("/api/admin/")) return;
+    if (request.method === "GET" || !request.url.startsWith("/api/")) return;
     const origin = request.headers.origin;
     if (!origin) return;
     let sameHost = false;
@@ -92,6 +93,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     return payload;
   });
 
+  await app.register(communityRoutes, { prefix: "/api" });
   await app.register(publicRoutes, { prefix: "/api" });
   await app.register(adminRoutes, { prefix: "/api/admin" });
 

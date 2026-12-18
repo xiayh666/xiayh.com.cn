@@ -3,15 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { findNote, listNotes, searchNotes } from "../services/notes.js";
 
+import { getSession } from "./community.js";
+
 async function isAdmin(request: FastifyRequest): Promise<boolean> {
-  const hasToken = Boolean(request.cookies[request.server.config.cookieName] || request.headers.authorization);
-  if (!hasToken) return false;
-  try {
-    await request.jwtVerify();
-    return request.user.role === "admin";
-  } catch {
-    return false;
-  }
+  return (await getSession(request))?.role === "admin";
 }
 
 function sourceMarkdown(root: string, path: string): string {
@@ -43,8 +38,8 @@ export async function publicRoutes(app: FastifyInstance): Promise<void> {
   app.get("/health", async () => ({ status: "ok" }));
 
   app.get("/session", async (request) => {
-    const authenticated = await isAdmin(request);
-    return { authenticated, username: authenticated ? request.user.sub : null };
+    const user = await getSession(request);
+    return user ? { authenticated: true, username: user.sub, role: user.role } : { authenticated: false, username: null };
   });
 
   app.get("/notes", async (request, reply) => {

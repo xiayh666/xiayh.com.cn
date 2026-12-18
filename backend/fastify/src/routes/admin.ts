@@ -3,10 +3,10 @@ import type { FastifyInstance } from "fastify";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, resolve, sep } from "node:path";
-import { verifyPassword } from "../lib/password.js";
+import { loginOptions, login, logout, type LoginBody } from "./community.js";
 import { syncNotes } from "../services/notes.js";
 
-type LoginBody = { username: string; password: string };
+
 type VisibilityBody = { visibility: "private" | "unlisted" | "public"; published: boolean };
 type TagsBody = { tags: string[] };
 type CreateNoteBody = VisibilityBody & { path: string; content: string };
@@ -49,39 +49,8 @@ function updatePublication(app: FastifyInstance, id: number, visibility: Visibil
 }
 
 export async function adminRoutes(app: FastifyInstance): Promise<void> {
-  app.post<{ Body: LoginBody }>("/login", {
-    config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
-    schema: {
-      body: {
-        type: "object",
-        additionalProperties: false,
-        required: ["username", "password"],
-        properties: {
-          username: { type: "string", minLength: 1, maxLength: 100 },
-          password: { type: "string", minLength: 1, maxLength: 1024 },
-        },
-      },
-    },
-  }, async (request, reply) => {
-    const validUser = request.body.username === app.config.adminUsername;
-    const validPassword = await verifyPassword(request.body.password, app.config.adminPassword);
-    if (!validUser || !validPassword) return reply.unauthorized("Invalid credentials");
-
-    const token = await reply.jwtSign({ sub: request.body.username, role: "admin" });
-    reply.setCookie(app.config.cookieName, token, {
-      path: "/",
-      httpOnly: true,
-      secure: app.config.cookieSecure,
-      sameSite: "strict",
-      maxAge: 8 * 60 * 60,
-    });
-    return { ok: true, csrfToken: "same-site-cookie" };
-  });
-
-  app.post("/logout", { preHandler: app.authenticate }, async (_request, reply) => {
-    reply.clearCookie(app.config.cookieName, { path: "/" });
-    return { ok: true };
-  });
+  app.post<{ Body: LoginBody }>("/login", loginOptions, (request, reply) => login(request, reply, true));
+  app.post("/logout", { preHandler: app.authenticate }, logout);
 
   app.get("/profile", { preHandler: app.authenticate }, async (request) => {
     const counts = app.db.prepare(`

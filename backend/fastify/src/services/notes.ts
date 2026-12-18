@@ -47,7 +47,7 @@ function mapNote(row: DocumentRow): Note {
   return { ...row, published: Boolean(row.published), pinned: Boolean(row.pinned), tags: JSON.parse(row.tags) as string[] };
 }
 
-function visibilityClause(isAdmin: boolean): string {
+export function visibilityClause(isAdmin: boolean): string {
   return isAdmin ? "status = 'active'" : "status = 'active' AND published = 1 AND visibility = 'public'";
 }
 

@@ -28,6 +28,21 @@ CREATE TABLE IF NOT EXISTS documents (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS readers (
+  username TEXT PRIMARY KEY COLLATE NOCASE,
+  password_hash TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY,
+  document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  author TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('reader', 'admin')),
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS comments_document_idx ON comments(document_id, id DESC);
+
 CREATE TABLE IF NOT EXISTS tags (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
