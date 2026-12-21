@@ -1,0 +1,80 @@
+name: Site
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PREFIX: ghcr.io/xiayh666/xiayh.com.cn
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build both production images
+        run: |
+          docker build -f backend/fastify/Dockerfile -t "$PREFIX-api:$GITHUB_SHA" .
+          docker build -f frontend/Dockerfile -t "$PREFIX-web:$GITHUB_SHA" .
+      - name: Publish to GHCR
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for service in api web; do
+            docker push "$PREFIX-$service:$GITHUB_SHA"
+            docker tag "$PREFIX-$service:$GITHUB_SHA" "$PREFIX-$service:latest"
+            docker push "$PREFIX-$service:latest"
+          done
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Deploy matching images over SSH
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          USERNAME: ${{ vars.DEPLOY_USER }}
+          SITE_DIR: ${{ vars.DEPLOY_PATH }}
+          SSH_KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$SITE_DIR" =~ ^/[a-zA-Z0-9_./-]+$ ]]
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/hosts"
+          {
+            echo "cd '$SITE_DIR' || exit 1"
+            echo "release() {"
+            cat deploy/release.sh
+            echo "}"
+            echo "release '$GITHUB_SHA' '$GITHUB_ACTOR' <<'PAYLOAD'"
+            printf '%s\n' "$TOKEN"
+            cat compose.production.yml
+            echo PAYLOAD
+          } | ssh -i "$RUNNER_TEMP/key" -p "$PORT" -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/hosts" \
+            "$USERNAME@$HOST" bash -s
