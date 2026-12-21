@@ -1,3 +1,4 @@
+import { paths, articleHref } from "../paths";
 import { CommentsPanel } from "./CommentsPanel";
 import type { Dispatch, SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -40,7 +41,7 @@ export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenT
     <aside className={styles.sidebar}>
       <div className={styles.paneHeader}>
         <span>{sidebarView === "explorer" ? "Explorer" : sidebarView === "search" ? "Search" : sidebarView === "comments" ? "Comments" : "Outline"}</span>
-        {sidebarView === "explorer" && authenticated ? <button type="button" className={styles.paneHeaderAction} onClick={() => navigate("/new")} title="New article"><FilePlus2 /></button> : sidebarView === "comments" ? null : <MoreHorizontal />}
+        {sidebarView === "explorer" && authenticated ? <button type="button" className={styles.paneHeaderAction} onClick={() => navigate(paths.newArticle)} title="New article"><FilePlus2 /></button> : sidebarView === "comments" ? null : <MoreHorizontal />}
       </div>
       {sidebarView === "explorer" ? (
       <>
@@ -107,7 +108,7 @@ export function Sidebar({ sidebarView, authenticated, openTabsExpanded, setOpenT
             {searchResults.isLoading ? <div className={styles.treeMessage}>Searching…</div> : null}
             {searchResults.isError ? <div className={styles.treeMessage}>Search unavailable</div> : null}
             {searchResults.data?.items.map((note) => (
-              <button key={note.id} type="button" onClick={() => openNoteFromSidebar(`/notes/${note.slug}`)} className={styles.searchResult}>
+              <button key={note.id} type="button" onClick={() => openNoteFromSidebar(articleHref(note.slug))} className={styles.searchResult}>
                 <FileText className={styles.accentIcon} />
                 <span>
                   <strong>{note.title || note.path}</strong>

@@ -1,3 +1,4 @@
+import { articleHref } from "../paths";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { preloadArticle } from "./lazyRoutes";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -345,7 +346,7 @@ export function WelcomePage({ intro = false, workspace, onBrowse, onOpenNote, in
     preloadArticle(queryClient, slug);
     const action = () => {
       if (onOpenNote) onOpenNote(slug);
-      else navigate(`/notes/${slug}`);
+      else navigate(articleHref(slug));
     };
     if (intro && onOpenNote) action();
     else runAfterIntro(action);

@@ -1,3 +1,4 @@
+import { articleHref } from "../paths";
 import { ChevronLeft, ChevronRight, FileText, Folder, Hash } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -119,7 +120,7 @@ export function ArticleBreadcrumbs({
                 ) : (
                   <button key={entry.note.slug} type="button" role="menuitem" onClick={() => {
                     setPicker(null);
-                    navigate(`/notes/${entry.note.slug}`);
+                    navigate(articleHref(entry.note.slug));
                   }}>
                     <FileText className={styles.fileIcon} />
                     <span>{entry.name}</span>

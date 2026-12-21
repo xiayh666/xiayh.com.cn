@@ -1,3 +1,4 @@
+import { paths, articleHref, needsSession } from "../paths";
 import { LayoutSettings, useLayoutPreference } from "./LayoutSettings";
 import { LoadingDocument } from "../pages/LoadingDocument";
 import { BootReady } from "../bootLoader";
@@ -123,7 +124,8 @@ function AppLayoutInner() {
   }, [location.pathname, setSideBarVisible]);
 
   const openNoteFromSidebar = (href: string) => {
-    if (href.startsWith("/notes/")) preloadArticle(queryClient, articleSlug(href));
+    const slug = articleSlug(href);
+    if (slug) preloadArticle(queryClient, slug);
     navigate(href);
     if (isMobileViewport()) setSideBarVisible(false);
   };
@@ -157,8 +159,8 @@ function AppLayoutInner() {
     return () => window.clearTimeout(timer);
   }, [blogExpanded]);
 
-  useLayoutEffect(() => {
-    if (session.isPending && /^\/(login|register|admin|new)\/?$/.test(location.pathname)) return;
+  useEffect(() => {
+    if (session.isPending && needsSession(location.pathname)) return;
     const route = workspaceRoute(location.pathname, location.search, session.data, activeNote);
     if ("redirect" in route) {
       void navigate(route.redirect + location.hash, { replace: true });
@@ -178,11 +180,11 @@ function AppLayoutInner() {
 
   useEffect(() => {
     if (location.pathname === "/") setEditorStatus({ label: "Welcome" });
-    else if (location.pathname === "/login") setEditorStatus({ label: "Login" });
-    else if (location.pathname === "/settings") setEditorStatus({ label: "Settings" });
-    else if (location.pathname === "/register") setEditorStatus({ label: "Register" });
-    else if (location.pathname === "/admin") setEditorStatus({ label: "Articles" });
-    else if (location.pathname === "/new") setEditorStatus({ label: "New article" });
+    else if (location.pathname === paths.login) setEditorStatus({ label: "Login" });
+    else if (location.pathname === paths.settings) setEditorStatus({ label: "Settings" });
+    else if (location.pathname === paths.register) setEditorStatus({ label: "Register" });
+    else if (location.pathname === paths.admin) setEditorStatus({ label: "Articles" });
+    else if (location.pathname === paths.newArticle) setEditorStatus({ label: "New article" });
     else if (currentSlug) setEditorStatus({ label: "Loading article…", language: "Markdown" });
     else setEditorStatus({ label: "404" });
   }, [currentSlug, location.pathname]);
@@ -198,7 +200,7 @@ function AppLayoutInner() {
       items: [
         { label: "Open Home", action: () => navigate("/") },
         { label: "Open Blog Explorer", action: openExplorer },
-        { label: "Open Settings", action: () => navigate("/settings") },
+        { label: "Open Settings", action: () => navigate(paths.settings) },
         { label: "Close Editor", shortcut: "Ctrl+W", separatorBefore: true, disabled: !activeEditorTab, action: () => activeEditorTab && editorGroups.close(editorGroups.workspace.focusedGroupId, activeEditorTab.id) },
         { label: "Close All Editors", disabled: !focusedEditorGroup?.tabs.length, action: () => focusedEditorGroup && editorGroups.closeAll(focusedEditorGroup.id) },
       ],
@@ -219,8 +221,8 @@ function AppLayoutInner() {
         { label: "Back", shortcut: "Alt+Left", action: () => navigate(-1) },
         { label: "Forward", shortcut: "Alt+Right", action: () => navigate(1) },
         { label: "Home", separatorBefore: true, action: () => navigate("/") },
-        { label: "Latest Article", disabled: !latestNote, action: () => latestNote && navigate(`/notes/${latestNote.slug}`) },
-        { label: "Settings", action: () => navigate("/settings") },
+        { label: "Latest Article", disabled: !latestNote, action: () => latestNote && navigate(articleHref(latestNote.slug)) },
+        { label: "Settings", action: () => navigate(paths.settings) },
       ],
     },
   ];

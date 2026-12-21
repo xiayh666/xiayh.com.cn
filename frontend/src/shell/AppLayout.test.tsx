@@ -1,11 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { Note, NoteSummary } from "../api";
-import { AdminPage } from "../pages/AdminPage";
-import { NotePage } from "../pages/NotePage";
-import { WelcomePage } from "../pages/WelcomePage";
 import { AppLayout } from "./AppLayout";
 
 const summaries: NoteSummary[] = [
@@ -21,7 +18,27 @@ const summaries: NoteSummary[] = [
   },
 ];
 
+function Address() {
+  const { pathname, search, hash } = useLocation();
+  return <output data-testid="address">{pathname + search + hash}</output>;
+}
+
 describe("AppLayout editor tabs", () => {
+  it("keeps the query and fragment when opening an old settings link", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    client.setQueryData(["session"], { authenticated: false });
+    client.setQueryData(["notes"], { items: [] });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/settings/?tab=theme#colors"]}>
+          <Address />
+          <AppLayout />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId("address")).toHaveTextContent("/account/settings?tab=theme#colors"));
+  });
+
   it("replaces the active Welcome tab when a homepage update opens", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: string) => {
       if (input === "/api/notes") return { ok: true, json: async () => ({ items: summaries }) };
@@ -38,10 +55,7 @@ describe("AppLayout editor tabs", () => {
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={["/"]}>
           <Routes>
-            <Route path="/" element={<AppLayout />}>
-              <Route index element={<WelcomePage />} />
-              <Route path="notes/*" element={<NotePage />} />
-            </Route>
+            <Route path="*" element={<AppLayout />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -71,12 +85,7 @@ describe("AppLayout editor tabs", () => {
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={["/"]}>
           <Routes>
-            <Route path="/" element={<AppLayout />}>
-              <Route index element={<WelcomePage />} />
-              <Route path="notes/*" element={<NotePage />} />
-              <Route path="login" element={<AdminPage view="login" />} />
-              <Route path="settings" element={<AdminPage view="settings" />} />
-            </Route>
+            <Route path="*" element={<AppLayout />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,

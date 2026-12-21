@@ -1,3 +1,4 @@
+import { articleHref } from "../paths";
 import { useEffect, useRef, useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
 
@@ -129,7 +130,7 @@ export function useIntroTransition({ pathname, navigate, focusedGroupId }: {
   };
 
   const openHomepageNote = (slug: string) => {
-    const route = `/notes/${slug}`;
+    const route = articleHref(slug);
     if (introPhase === "ready") {
       navigate(route);
       return;

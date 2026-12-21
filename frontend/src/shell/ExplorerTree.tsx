@@ -1,3 +1,5 @@
+import { articleHref, draftHref } from "../paths";
+import { articleSlug } from "./workspaceRoute";
 import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type MouseEvent } from "react";
@@ -106,8 +108,8 @@ export function ExplorerTree({ notes, onOpenNote, authenticated = false }: { not
       );
     }
 
-    const href = `/notes/${node.note.slug}`;
-    const active = decodeURIComponent(location.pathname) === href;
+    const href = articleHref(node.note.slug);
+    const active = articleSlug(location.pathname) === node.note.slug;
     return (
       <button
         type="button"
@@ -135,8 +137,8 @@ export function ExplorerTree({ notes, onOpenNote, authenticated = false }: { not
   return <>{renderNodes(tree, 0)}
     {error ? <div className={styles.treeMessage} role="alert">{error}</div> : null}
     {menu ? createPortal(<div className={styles.tabContextMenu} role="menu" aria-label="File actions" style={{ left: menu.left, top: menu.top }} onPointerDown={(event) => event.stopPropagation()}>
-      {menu.node.kind === "folder" ? <button type="button" role="menuitem" onClick={() => { navigate(`/new?path=${encodeURIComponent(`${menu.node.path}/`)}`); setMenu(undefined); }}>New article here</button> : <>
-        <button type="button" role="menuitem" onClick={() => { const href = `/notes/${menu.node.kind === "file" ? menu.node.note.slug : ""}`; setMenu(undefined); if (onOpenNote) onOpenNote(href); else navigate(href); }}>Open</button>
+      {menu.node.kind === "folder" ? <button type="button" role="menuitem" onClick={() => { navigate(draftHref(menu.node.path + "/")); setMenu(undefined); }}>New article here</button> : <>
+        <button type="button" role="menuitem" onClick={() => { const href = articleHref(menu.node.kind === "file" ? menu.node.note.slug : ""); setMenu(undefined); if (onOpenNote) onOpenNote(href); else navigate(href); }}>Open</button>
         <button type="button" role="menuitem" onClick={() => {
           if (menu.node.kind !== "file") return;
           const note = menu.node.note;

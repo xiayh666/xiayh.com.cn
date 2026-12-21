@@ -1,3 +1,4 @@
+import { paths } from "../paths";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, LogOut, RefreshCw, Save, Search, Trash2 } from "lucide-react";
@@ -88,7 +89,7 @@ function SettingsView() {
         </div>
         {session?.authenticated
           ? <button className={styles.headerAction} disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut /> Logout</button>
-          : <Link to="/login">Sign in or register</Link>}
+          : <Link to={paths.login}>Sign in or register</Link>}
       </div>
       {logout.error && <p role="alert">{logout.error.message}</p>}
       <h2>Layout</h2>

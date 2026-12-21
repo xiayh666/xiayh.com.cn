@@ -1,3 +1,4 @@
+import { articleHref } from "../paths";
 import { Command } from "cmdk";
 import { Search } from "lucide-react";
 import { useState } from "react";
@@ -46,7 +47,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
               value={`${note.title} ${note.path}`}
               className={styles.item}
               onSelect={() => {
-                navigate(`/notes/${note.slug}`);
+                navigate(articleHref(note.slug));
                 onOpenChange(false);
               }}
             >

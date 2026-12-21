@@ -1,3 +1,4 @@
+import { paths } from "../paths";
 import { articleSlug } from "./workspaceRoute";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -148,7 +149,7 @@ function beginPointerResize(cursor: string, onMove: (event: PointerEvent) => voi
 
 function NewArticle({ path }: { path?: string }) {
   const session = useQuery({ queryKey: ["session"], queryFn: api.session });
-  return session.data?.role === "admin" ? <LazyNewArticlePage initialPath={path} /> : <Link to="/login">Sign in as owner</Link>;
+  return session.data?.role === "admin" ? <LazyNewArticlePage initialPath={path} /> : <Link to={paths.login}>Sign in as owner</Link>;
 }
 
 function EditorTabContent({ tab, reportStatus, onBrowse, onHome }: {
@@ -159,7 +160,7 @@ function EditorTabContent({ tab, reportStatus, onBrowse, onHome }: {
 }) {
   let content;
   if (tab.kind === "welcome") content = <LazyWelcomePage workspace onBrowse={onBrowse} onHome={onHome} />;
-  else if (tab.kind === "login") content = <LazyAdminPage key={tab.href} view={tab.href === "/register" ? "register" : "login"} />;
+  else if (tab.kind === "login") content = <LazyAdminPage key={tab.href} view={tab.href === paths.register ? "register" : "login"} />;
   else if (tab.kind === "settings") content = <LazyAdminPage view="settings" />;
   else if (tab.kind === "new-article") content = <NewArticle path={tab.detail} />;
   else if (tab.kind === "missing") content = <div className={styles.emptyEditor}>404 · Page not found. <Link to="/">Home</Link></div>;

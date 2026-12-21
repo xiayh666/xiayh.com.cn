@@ -1,3 +1,4 @@
+import { paths } from "../paths";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ export function AuthForm({ registerPage }: { registerPage?: boolean }) {
       </label>
       {login.error && <span role="alert" className={styles.errorMessage}>{login.error.message}</span>}
       <button disabled={login.isPending || !username.trim() || !password}>{login.isPending ? "Please wait…" : register ? "Register" : "Login"}</button>
-      {registerPage !== undefined ? <Link to={register ? "/login" : "/register"}>{register ? "Back to login" : "Create account"}</Link> :
+      {registerPage !== undefined ? <Link to={register ? paths.login : paths.register}>{register ? "Back to login" : "Create account"}</Link> :
       <button type="button" disabled={login.isPending} onClick={() => {
         setRegister(!register);
         setPassword("");
